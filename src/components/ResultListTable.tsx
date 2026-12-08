@@ -1,6 +1,6 @@
 import React from 'react';
 import { BputResultListItem } from '../types/bput';
-import { Sparkles, Eye, CheckCircle2 } from 'lucide-react';
+import { FileSpreadsheet, Eye, CheckCircle2 } from 'lucide-react';
 
 interface ResultListTableProps {
   resultsList: BputResultListItem[];
@@ -19,16 +19,19 @@ export const ResultListTable: React.FC<ResultListTableProps> = ({
 
   return (
     <section
-      className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs no-print"
+      className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06)] overflow-hidden no-print"
       data-purpose="published-results-table"
     >
-      <div className="bg-slate-50/80 border-b border-slate-100 px-5 py-3.5 flex items-center justify-between">
-        <h3 className="text-xs sm:text-sm font-bold flex items-center gap-2 text-slate-900">
-          <Sparkles className="w-4 h-4 text-emerald-600" />
-          Published Semester Results
-        </h3>
-        <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3 py-1 rounded-full font-semibold flex items-center gap-1.5 shadow-xs">
-          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+      <div className="bg-[#FAFBFD] border-b border-slate-100 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-[#EBF7F0] border border-[#00B074]/15 flex items-center justify-center text-[#009A65]">
+            <FileSpreadsheet className="w-4 h-4" />
+          </div>
+          <h3 className="text-sm sm:text-base font-cabinet font-extrabold text-slate-900 tracking-tight">
+            Published Semester Results
+          </h3>
+        </div>
+        <span className="text-xs font-mono tabular-nums font-semibold text-[#009A65] bg-[#EBF7F0] px-3 py-1 rounded-lg">
           {resultsList.length} Result{resultsList.length > 1 ? 's' : ''} Found
         </span>
       </div>
@@ -37,20 +40,20 @@ export const ResultListTable: React.FC<ResultListTableProps> = ({
       <div className="hidden sm:block overflow-x-auto">
         <table className="w-full text-left text-sm border-collapse">
           <thead>
-            <tr className="bg-slate-50 text-slate-700 text-xs uppercase font-semibold border-b border-slate-200/80">
-              <th className="py-3 px-4 w-16 text-center" scope="col">
+            <tr className="bg-[#FAFBFD] text-slate-500 text-[11px] uppercase font-bold tracking-wider border-b border-slate-200/80">
+              <th className="py-3.5 px-5 w-16 text-center" scope="col">
                 S.No
               </th>
-              <th className="py-3 px-4" scope="col">
+              <th className="py-3.5 px-4" scope="col">
                 Course / Branch Name
               </th>
-              <th className="py-3 px-4" scope="col">
+              <th className="py-3.5 px-4" scope="col">
                 Academic Session
               </th>
-              <th className="py-3 px-4 text-center" scope="col">
+              <th className="py-3.5 px-4 text-center" scope="col">
                 Status
               </th>
-              <th className="py-3 px-4 text-right" scope="col">
+              <th className="py-3.5 px-5 text-right" scope="col">
                 Action
               </th>
             </tr>
@@ -62,34 +65,39 @@ export const ResultListTable: React.FC<ResultListTableProps> = ({
                 <tr
                   key={`${item.rollNo}-${item.semId}-${idx}`}
                   className={`transition-colors ${
-                    isSelected ? 'bg-emerald-50/50 font-semibold' : 'hover:bg-slate-50/60 bg-white'
+                    isSelected ? 'bg-[#FAFCFB]' : 'hover:bg-slate-50/70 bg-white'
                   }`}
                 >
-                  <td className="py-3.5 px-4 text-center font-bold text-slate-500 font-mono">
+                  <td className="py-3.5 px-5 text-center font-mono tabular-nums text-xs font-semibold text-slate-400">
                     {idx + 1}
                   </td>
                   <td className="py-3.5 px-4 font-semibold text-slate-900">
                     {item.semester ? `${item.semester} Semester` : `Semester ${item.semId}`} –{' '}
-                    {item.branchName || item.course || 'Degree Course'}
+                    <span className="text-slate-600 font-medium">
+                      {item.branchName || item.course || 'Degree Course'}
+                    </span>
                   </td>
-                  <td className="py-3.5 px-4 text-slate-600 font-medium">{item.examSession}</td>
+                  <td className="py-3.5 px-4 font-mono tabular-nums text-xs font-medium text-slate-700">
+                    {item.examSession}
+                  </td>
                   <td className="py-3.5 px-4 text-center">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-[#EBF7F0] text-[#009A65]">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
                       Published
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 text-right">
+                  <td className="py-3.5 px-5 text-right">
                     <button
                       type="button"
                       onClick={() => onSelectSem(item.rollNo, item.semId, item.examSession)}
                       disabled={isFetchingDetails}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'bg-slate-900 text-white hover:bg-slate-800'
+                          ? 'bg-[#EBF7F0] text-[#009A65] border border-[#00B074]/30'
+                          : 'bg-[#00B074] hover:bg-[#009A65] text-white shadow-[0_2px_10px_rgba(0,176,116,0.2)]'
                       }`}
                     >
-                      <Eye className="w-4 h-4 stroke-[2]" />
+                      <Eye className="w-3.5 h-3.5" />
                       <span>{isSelected ? 'Viewing' : 'View Details'}</span>
                     </button>
                   </td>
@@ -101,47 +109,43 @@ export const ResultListTable: React.FC<ResultListTableProps> = ({
       </div>
 
       {/* Mobile Card List View (< sm) */}
-      <div className="sm:hidden p-3.5 space-y-3">
+      <div className="sm:hidden p-4 space-y-3">
         {resultsList.map((item, idx) => {
           const isSelected = selectedSemId === item.semId;
           return (
             <div
               key={`m-${item.rollNo}-${item.semId}-${idx}`}
-              className={`p-4 rounded-2xl border transition-all shadow-xs ${
+              className={`p-4 rounded-2xl border transition-all ${
                 isSelected
-                  ? 'bg-emerald-50/50 border-emerald-300'
-                  : 'bg-white border-slate-200/80 hover:border-slate-300'
+                  ? 'bg-[#FAFCFB] border-[#00B074]/40'
+                  : 'bg-[#FAFBFD] border-slate-200/80'
               }`}
             >
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[11px] font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 px-2 py-0.5 rounded-lg">
-                  #{idx + 1}
+                <span className="text-[11px] font-mono tabular-nums font-semibold text-slate-500">
+                  #{idx + 1} · {item.examSession}
                 </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-[#EBF7F0] text-[#009A65]">
+                  <CheckCircle2 className="w-3 h-3" />
                   Published
                 </span>
               </div>
 
-              <h4 className="font-bold text-slate-900 text-sm leading-snug">
+              <h4 className="font-cabinet font-extrabold text-slate-900 text-sm leading-snug">
                 {item.semester ? `${item.semester} Semester` : `Semester ${item.semId}`}
               </h4>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
                 {item.branchName || item.course || 'Degree Course'}
               </p>
 
-              <div className="flex items-center gap-1.5 mt-2 text-xs text-slate-600 font-medium">
-                <span>Session: {item.examSession}</span>
-              </div>
-
               <button
                 type="button"
                 onClick={() => onSelectSem(item.rollNo, item.semId, item.examSession)}
                 disabled={isFetchingDetails}
-                className={`mt-3 w-full h-11 min-h-[44px] rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                className={`mt-3.5 w-full h-11 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                   isSelected
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-slate-900 text-white hover:bg-slate-800'
+                    ? 'bg-[#EBF7F0] text-[#009A65] border border-[#00B074]/30'
+                    : 'bg-[#00B074] hover:bg-[#009A65] text-white'
                 }`}
               >
                 <Eye className="w-4 h-4" />

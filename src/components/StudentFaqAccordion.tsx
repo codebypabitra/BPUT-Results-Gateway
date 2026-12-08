@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { HelpCircle, ChevronDown, Sparkles } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 export const StudentFaqAccordion: React.FC = () => {
   const [openFaqs, setOpenFaqs] = useState<Record<number, boolean>>({ 0: true });
@@ -14,75 +14,79 @@ export const StudentFaqAccordion: React.FC = () => {
   const FAQ_ITEMS = [
     {
       q: 'How does the automatic multi-session scan work?',
-      a: 'Instead of requiring you to manually switch semester and session dropdowns, the portal queries all published academic sessions (e.g. Even 2025-26, Odd 2025-26, and past years) simultaneously. It compiles all your published semester records in seconds so you can switch between semesters with one tap.',
+      a: 'Instead of requiring you to manually switch semester and session dropdowns, the portal queries all published academic sessions (including Odd 2026-27, Even 2025-26, and prior years) simultaneously and compiles your published semester records in seconds.',
     },
     {
-      q: 'Why are some subjects displayed in red font with an \'F\' grade?',
-      a: 'Under BPUT Choice Based Credit System (CBCS) regulations, an \'F\' grade indicates that you have not secured the minimum passing criteria for that subject. To help students immediately distinguish clear subjects from backlogs, all subjects with an \'F\' grade are highlighted in bold red font, while cleared subjects are shown in green.',
+      q: "Why are some subjects displayed in red with an 'F' grade?",
+      a: "Under BPUT Choice Based Credit System (CBCS) regulations, an 'F' grade indicates that you have not secured the minimum passing criteria for that subject. Failed or backlog papers are highlighted in red while cleared papers appear in green.",
     },
     {
-      q: 'What does the red asterisk (*) attached to a grade mean?',
-      a: 'The asterisk symbol (*) indicates that the grade was updated or confirmed through official BPUT rechecking or re-evaluation proceedings. It reflects the latest revised provisional score retrieved from the official gateway.',
+      q: 'What does the asterisk (*) attached to a grade mean?',
+      a: 'The asterisk symbol (*) indicates that the grade was updated or confirmed through official BPUT rechecking or re-evaluation proceedings.',
     },
     {
-      q: 'How do I download or print the official vector PDF marksheet?',
-      a: 'Whenever your semester result is displayed, click the "Download Grade Card" button. The portal will generate a crisp vector PDF document complete with full subject names, credit point breakdowns, and SGPA summary ready for saving or offline printing.',
+      q: 'How do I export a clean PDF marksheet or shareable PNG result card?',
+      a: 'When your semester result is displayed, click "Result Card (PNG)" to export a formatted image for parents or WhatsApp (with privacy toggles for roll number and subject grades), or click "Download Vector PDF" for a print-ready marksheet.',
     },
     {
-      q: 'How does unique URL sharing work for individual and bulk class results?',
-      a: 'Every result query has a dedicated URL! For individual students, the URL includes the 10-digit registration number (e.g. ?regd=2001289001). For bulk results, the URL retains the start and end range. When anyone opens that link, the portal instantly queries and renders the result without them needing to re-enter anything.',
+      q: 'How does Compare Friends mode work?',
+      a: 'Switch to the "Compare Friends" tab, enter 2 to 8 registration numbers, and click "Compare Grades" to see an instant SGPA leaderboard and side-by-side subject grade comparison table.',
     },
     {
       q: 'Is this an official BPUT university website?',
-      a: 'No. This is an open-source, student-driven academic utility inspired by the community. It does not replace the official university records. Official statutory transcripts and degree certificates are issued exclusively by BPUT through affiliated college examination offices. You can visit results.bput.ac.in for the official university gateway.',
+      a: 'No. This is an independent, student-focused academic utility. Official statutory transcripts and degree certificates are issued exclusively by Biju Patnaik University of Technology through affiliated college examination offices and results.bput.ac.in.',
     },
   ];
 
   return (
-    <section className="w-full space-y-6 no-print my-8" aria-label="Frequently Asked Questions">
+    <section className="w-full space-y-6 no-print my-12 select-none" aria-label="Frequently Asked Questions">
       {/* FAQ Header */}
-      <div className="text-center max-w-2xl mx-auto flex flex-col items-center">
-        <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 text-xs font-bold px-3.5 py-1.5 rounded-full border border-emerald-200/70 mb-3 shadow-xs select-none">
-          <Sparkles className="w-3.5 h-3.5 text-emerald-600" /> Got Questions?
-        </span>
-        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 select-none">
+      <div className="text-center max-w-2xl mx-auto">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#009A65] mb-2">
+          Help &amp; Clarity
+        </p>
+        <h2 className="text-2xl sm:text-4xl font-cabinet font-extrabold tracking-tight text-slate-900">
           Frequently Asked Questions
         </h2>
-        <p className="text-slate-600 mt-2 text-xs sm:text-sm font-medium leading-relaxed">
-          Quick clarity on BPUT semester grading, backlog identification, and marksheet features.
+        <p className="text-slate-500 mt-2 text-sm sm:text-base font-medium leading-relaxed">
+          Quick answers on BPUT semester grading, backlog identification, and export features.
         </p>
       </div>
 
-      {/* JugaadBro Accordion List */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-8 shadow-xs divide-y divide-slate-100">
+      {/* Clean Accordion Card */}
+      <div className="bg-white border border-slate-200/80 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06)] rounded-3xl p-5 sm:p-7 divide-y divide-slate-100">
         {FAQ_ITEMS.map((item, index) => {
           const isOpen = Boolean(openFaqs[index]);
           return (
-            <div
-              key={index}
-              className="py-1 first:pt-0 last:pb-0 transition-colors"
-            >
+            <div key={index} className="py-4 first:pt-0 last:pb-0">
               <button
                 type="button"
                 onClick={() => toggleFaq(index)}
-                className="w-full py-4 text-left flex items-start sm:items-center justify-between gap-4 cursor-pointer group outline-none select-none"
+                className="w-full text-left flex items-center justify-between gap-4 font-cabinet font-extrabold text-sm sm:text-base text-slate-900 cursor-pointer group"
                 aria-expanded={isOpen}
               >
-                <span className="font-heading font-semibold text-base sm:text-lg text-slate-800 group-hover:text-emerald-600 transition-colors">
-                  {item.q}
+                <span className="flex items-center gap-3">
+                  <span className="w-7 h-7 rounded-lg bg-[#EBF7F0] text-[#009A65] flex items-center justify-center text-xs font-mono tabular-nums font-bold shrink-0">
+                    {index + 1}
+                  </span>
+                  <span className="group-hover:text-[#009A65] transition-colors">
+                    {item.q}
+                  </span>
                 </span>
-                <div
-                  className={`shrink-0 pt-0.5 sm:pt-0 text-slate-400 group-hover:text-slate-700 transition-transform duration-200 ${
-                    isOpen ? 'rotate-180 text-emerald-600' : ''
+                <span
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300 ${
+                    isOpen
+                      ? 'bg-[#00B074] text-white rotate-180'
+                      : 'bg-slate-100 text-slate-600'
                   }`}
                 >
-                  <ChevronDown className="w-5 h-5" />
-                </div>
+                  <ChevronDown className="w-4 h-4" />
+                </span>
               </button>
 
               {isOpen && (
-                <div className="pb-4 text-xs sm:text-sm text-slate-600 leading-relaxed font-medium animate-in fade-in duration-150">
-                  <p>{item.a}</p>
+                <div className="mt-3 sm:ml-10 text-xs sm:text-sm text-slate-600 font-normal leading-relaxed bg-[#FAFBFD] border border-slate-200/70 rounded-2xl p-4 animate-fade-slide-up">
+                  {item.a}
                 </div>
               )}
             </div>

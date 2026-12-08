@@ -13,7 +13,7 @@ export const UnofficialLogo: React.FC<UnofficialLogoProps> = ({ className = 'w-1
     >
       <svg
         viewBox="0 0 260 260"
-        className="w-full h-full drop-shadow-[3px_3px_0px_#000] select-none"
+        className="w-full h-full drop- select-none"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >

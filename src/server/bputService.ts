@@ -407,6 +407,7 @@ export async function processStudentComplete(cleanRoll: string, session: string)
 }
 
 const ALL_SESSIONS_LIST = [
+  "Odd-(2026-27)",
   "Even-(2025-26)",
   "Odd-(2025-26)",
   "Supplementary 2024-25",

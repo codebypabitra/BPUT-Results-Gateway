@@ -21,6 +21,7 @@ import {
   Check,
   ChevronDown,
   HelpCircle,
+  X,
 } from 'lucide-react';
 import { BPUT_SESSIONS, BulkStudentResult, classifyBacklogGrade } from '../types/bput';
 import { getStudentSummary } from '../services/bputApi';
@@ -75,27 +76,21 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
   const [csvFileName, setCsvFileName] = useState<string>('');
   const [extractedRolls, setExtractedRolls] = useState<string[]>([]);
 
-  // Range inputs default (clean without hardcoded values)
   const [rangeStart, setRangeStart] = useState<string>('');
   const [rangeEnd, setRangeEnd] = useState<string>('');
-
-  // Paste input
   const [pastedText, setPastedText] = useState<string>('');
 
-  // Processing & Individual Tracking States
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [activeRoll, setActiveRoll] = useState<string | null>(null);
   const [progressCount, setProgressCount] = useState<number>(0);
   const [totalToProcess, setTotalToProcess] = useState<number>(0);
 
-  // Live Results List
   const [results, setResults] = useState<BulkStudentResult[]>([]);
   const [logs, setLogs] = useState<AccessLog[]>([]);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [showLiveConsole, setShowLiveConsole] = useState<boolean>(true);
 
-  // Filters & sorting
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'PASSED' | 'BACKLOG' | 'NOT_FOUND'>('ALL');
   const [sortBy, setSortBy] = useState<'SGPA_DESC' | 'SGPA_ASC' | 'ROLL_ASC' | 'NAME_ASC'>('SGPA_DESC');
@@ -111,14 +106,12 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     }));
   };
 
-  // Abort & Pause control refs
   const isStoppedRef = useRef<boolean>(false);
   const isPausedRef = useRef<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [copiedShareLink, setCopiedShareLink] = useState<boolean>(false);
 
-  // URL Parameter Hydration & Auto-Start
   useEffect(() => {
     if (initialSession && initialSession !== 'default_option') {
       setSession(initialSession);
@@ -206,7 +199,6 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     }
   };
 
-  // Handle CSV / TXT upload
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -231,7 +223,6 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     }
   };
 
-  // Generate range roll numbers
   const generateRangeRolls = () => {
     const startNum = parseInt(rangeStart.trim(), 10);
     const endNum = parseInt(rangeEnd.trim(), 10);
@@ -259,7 +250,6 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     return rolls;
   };
 
-  // Main Individual Tracking Process
   const handleStartBulkCheck = async (overrideRolls?: string[]) => {
     let targetRolls: string[] = [];
 
@@ -284,7 +274,6 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
       return;
     }
 
-    // Sync URL in browser address bar
     const urlParams = new URLSearchParams();
     urlParams.set('mode', 'bulk');
     if (inputTab === 'range' && rangeStart && rangeEnd) {
@@ -334,15 +323,14 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
             timestamp: timeStr,
             rollNo: roll,
             status: 'PENDING',
-            message: 'Accessing BPUT server...'
+            message: 'Accessing BPUT server...',
           },
-          ...prev.slice(0, 35)
+          ...prev.slice(0, 35),
         ]);
 
         let data: BulkStudentResult | null = null;
         let lastError: any = null;
 
-        // Perform up to 3 resilient attempts with progressive backoff to prevent transient socket drops
         for (let attempt = 0; attempt < 3; attempt++) {
           if (isStoppedRef.current) break;
           try {
@@ -351,13 +339,12 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
               const studentRec = res.data;
               data = studentRec;
               if (studentRec.status !== 'NOT_FOUND') {
-                break; // Found successful record, proceed immediately
+                break;
               }
-              // If status is NOT_FOUND on first attempt, give BPUT a 300ms breather and recheck
               if (attempt === 0) {
                 await new Promise((r) => setTimeout(r, 300));
               } else {
-                break; // Confirmed not published
+                break;
               }
             }
           } catch (err: any) {
@@ -399,10 +386,10 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                     sgpa: data!.sgpa,
                     message:
                       data!.status === 'PASSED'
-                        ? `Passed • SGPA: ${data!.sgpa.toFixed(2)}`
+                        ? `Passed · SGPA: ${data!.sgpa.toFixed(2)}`
                         : data!.status === 'BACKLOG'
-                        ? `${data!.backlogsCount} Backlog${data!.backlogsCount > 1 ? 's' : ''}${backlogTypeDetails} • SGPA: ${data!.sgpa.toFixed(2)}`
-                        : 'Result record not published for this session'
+                        ? `${data!.backlogsCount} Backlog${data!.backlogsCount > 1 ? 's' : ''}${backlogTypeDetails} · SGPA: ${data!.sgpa.toFixed(2)}`
+                        : 'Result record not published for this session',
                   }
                 : l
             )
@@ -425,7 +412,7 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
             otherBacklogsCount: 0,
             backlogSubjects: [],
             status: 'NOT_FOUND',
-            grades: []
+            grades: [],
           };
           setResults((prev) => [...prev, failedRecord]);
           processedTotal++;
@@ -437,7 +424,7 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                 ? {
                     ...l,
                     status: 'ERROR',
-                    message: lastError?.message || 'Server connection error'
+                    message: lastError?.message || 'Server connection error',
                   }
                 : l
             )
@@ -457,7 +444,9 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     setIsProcessing(false);
     setIsPaused(false);
     if (!isStoppedRef.current) {
-      setStatusMessage(`Complete! Successfully processed all ${targetRolls.length} students with high-speed parallel tracking.`);
+      setStatusMessage(
+        `Complete! Successfully processed all ${targetRolls.length} students with high-speed parallel tracking.`
+      );
     }
   };
 
@@ -474,7 +463,6 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     isPausedRef.current = nextPaused;
   };
 
-  // Re-check only unresolved students (where BPUT returned not published or timed out)
   const handleRetryUnresolved = async () => {
     const unresolvedRolls = results
       .filter((r) => r.status === 'NOT_FOUND')
@@ -500,7 +488,6 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     setStatusMessage(`Completed re-check for unresolved students.`);
   };
 
-  // Extract all evaluated papers with subject codes and obtained grades
   const getAllStudentPapers = (st: BulkStudentResult): StudentPaper[] => {
     if (st.grades && Array.isArray(st.grades) && st.grades.length > 0) {
       return st.grades.map((g: any) => {
@@ -570,7 +557,6 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     return [];
   };
 
-  // Generate & Download Class PDF Report
   const handleGenerateBulkPdf = () => {
     if (sortedFilteredResults.length === 0) return;
     try {
@@ -585,12 +571,8 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
         totalClassIntBacklogs
       );
       setBulkPdfDownloaded(true);
-      setTimeout(() => {
-        setIsExportingPdf(false);
-      }, 700);
-      setTimeout(() => {
-        setBulkPdfDownloaded(false);
-      }, 3500);
+      setTimeout(() => setIsExportingPdf(false), 700);
+      setTimeout(() => setBulkPdfDownloaded(false), 3500);
     } catch (err) {
       console.error('Failed to generate bulk PDF:', err);
       setIsExportingPdf(false);
@@ -604,9 +586,9 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     } catch {}
   };
 
-  // Download Sample CSV
   const handleDownloadSampleCsv = () => {
-    const sampleContent = "registration_number\n2001289001\n2001289002\n2001289003\n2001289004\n2001289005\n";
+    const sampleContent =
+      'registration_number\n2001289001\n2001289002\n2001289003\n2001289004\n2001289005\n';
     const blob = new Blob([sampleContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -617,12 +599,11 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     document.body.removeChild(link);
   };
 
-  // Export Results to CSV with complete paper-by-paper grades
   const handleExportResultsCsv = () => {
     if (results.length === 0) return;
 
     let csv =
-      "Rank,Registration_No,Student_Name,College,Branch,Semester,SGPA,Total_Credits,Status,Total_Subjects,Passed_Subjects,Total_Backlogs,External_Backlogs_F_EX,Internal_Backlogs_F_INT,All_Papers_With_Grades,Backlog_Details\n";
+      'Rank,Registration_No,Student_Name,College,Branch,Semester,SGPA,Total_Credits,Status,Total_Subjects,Passed_Subjects,Total_Backlogs,External_Backlogs_F_EX,Internal_Backlogs_F_INT,All_Papers_With_Grades,Backlog_Details\n';
 
     sortedFilteredResults.forEach((st, idx) => {
       const cleanName = `"${(st.studentName || '').replace(/"/g, '""')}"`;
@@ -631,7 +612,9 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
       const papers = getAllStudentPapers(st);
       const allPapersStr = `"${papers.map((p) => `${p.code}: ${p.grade}`).join('; ')}"`;
       const backlogs = papers.filter((p) => p.isBacklog);
-      const backlogNotes = `"${backlogs.map((b) => `${b.code}: ${b.name || 'Subject'} [${b.grade}]`).join('; ')}"`;
+      const backlogNotes = `"${backlogs
+        .map((b) => `${b.code}: ${b.name || 'Subject'} [${b.grade}]`)
+        .join('; ')}"`;
 
       csv += `${idx + 1},${st.rollNo},${cleanName},${cleanCollege},${cleanBranch},${st.semester},${
         st.sgpa
@@ -650,7 +633,6 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     document.body.removeChild(link);
   };
 
-  // Summary Metrics
   const validRecords = results.filter((r) => r.status !== 'NOT_FOUND');
   const passedRecords = results.filter((r) => r.status === 'PASSED');
   const backlogRecords = results.filter((r) => r.status === 'BACKLOG');
@@ -671,7 +653,6 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
 
   const topperStudent = [...validRecords].sort((a, b) => (b.sgpa || 0) - (a.sgpa || 0))[0];
 
-  // Filtering & Sorting
   const sortedFilteredResults = results
     .filter((st) => {
       if (filterStatus === 'PASSED' && st.status !== 'PASSED') return false;
@@ -696,27 +677,31 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
     });
 
   return (
-    <div className="space-y-6">
+    <div id="bulk-mode-panel" className="space-y-6">
       {/* Configuration & Input Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 no-print">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-4 border-b border-slate-100 gap-2">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Users className="w-5 h-5 text-emerald-600 stroke-[2.2]" />
-              <span>Bulk Student / Class / College Result Checker</span>
-            </h2>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">
-              Accesses each student individually from BPUT gateway with automated recheck indicators &amp; subject names
-            </p>
+      <section className="bg-[#FAFBFD] rounded-2xl border border-slate-200/80 p-4 sm:p-6 no-print">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 mb-5 border-b border-slate-200/70 gap-3">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-xl bg-[#EBF7F0] border border-emerald-200/80 text-[#009A65] flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5" />
+            </span>
+            <div>
+              <h2 className="text-base sm:text-lg font-cabinet font-extrabold text-slate-900 leading-tight">
+                Bulk Class &amp; Batch Result Checker
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Evaluate an entire batch with automated recheck indicators, pass rates &amp; PDF export
+              </p>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={handleDownloadSampleCsv}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200/80 font-semibold transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-[#009A65] bg-white hover:bg-[#FAFCFB] rounded-xl border border-slate-200 hover:border-emerald-300 transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap shadow-2xs"
             title="Download CSV Template"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+            <FileSpreadsheet className="w-4 h-4 text-[#00B074]" />
             <span>Sample CSV File</span>
           </button>
         </div>
@@ -730,7 +715,7 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
             value={session}
             onChange={(e) => setSession(e.target.value)}
             disabled={isProcessing}
-            className="w-full sm:w-80 h-11 px-3.5 text-sm font-semibold bg-white border border-slate-200/80 rounded-xl shadow-xs focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-hidden transition-all text-slate-800 cursor-pointer"
+            className="w-full sm:w-80 h-11 px-3.5 text-sm font-medium bg-[#FAFBFD] focus:bg-white border border-slate-200 focus:border-[#00B074] focus:ring-4 focus:ring-emerald-500/10 rounded-xl outline-none transition-all text-slate-900 cursor-pointer"
           >
             <option value="default_option">-- Select Examination Session --</option>
             {BPUT_SESSIONS.map((sess) => (
@@ -742,53 +727,53 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
         </div>
 
         {/* Input Mode Tabs - Segmented Control */}
-        <div className="bg-slate-100/80 p-1.5 rounded-2xl flex items-center gap-1 mb-4 text-xs font-semibold overflow-x-auto scrollbar-none touch-scroll border border-slate-200/60">
+        <div className="bg-slate-100/90 p-1 rounded-xl inline-flex items-center gap-1 mb-4 text-xs font-semibold overflow-x-auto max-w-full border border-slate-200/80">
           <button
             type="button"
             onClick={() => setInputTab('range')}
-            className={`px-4 py-2 min-h-[38px] shrink-0 rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
+            className={`px-3.5 py-2 min-h-[38px] shrink-0 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               inputTab === 'range'
-                ? 'bg-white text-emerald-700 shadow-xs font-bold'
+                ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <ArrowUpDown className="w-3.5 h-3.5" />
-            <span>Registration No Range</span>
+            <ArrowUpDown className="w-3.5 h-3.5 text-[#00B074]" />
+            <span>Registration Range</span>
           </button>
 
           <button
             type="button"
             onClick={() => setInputTab('csv')}
-            className={`px-4 py-2 min-h-[38px] shrink-0 rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
+            className={`px-3.5 py-2 min-h-[38px] shrink-0 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               inputTab === 'csv'
-                ? 'bg-white text-emerald-700 shadow-xs font-bold'
+                ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Upload className="w-3.5 h-3.5" />
-            <span>Upload CSV File</span>
+            <Upload className="w-3.5 h-3.5 text-[#00B074]" />
+            <span>Upload CSV</span>
           </button>
 
           <button
             type="button"
             onClick={() => setInputTab('paste')}
-            className={`px-4 py-2 min-h-[38px] shrink-0 rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
+            className={`px-3.5 py-2 min-h-[38px] shrink-0 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               inputTab === 'paste'
-                ? 'bg-white text-emerald-700 shadow-xs font-bold'
+                ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Paste Registration Numbers</span>
+            <FileText className="w-3.5 h-3.5 text-[#00B074]" />
+            <span>Paste Roll Numbers</span>
           </button>
         </div>
 
-        {/* Tab 1: Range Generator (Recommended for classes) */}
+        {/* Tab 1: Range Generator */}
         {inputTab === 'range' && (
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   Start Registration No.
                 </label>
                 <input
@@ -797,12 +782,12 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                   value={rangeStart}
                   onChange={(e) => setRangeStart(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   placeholder="Enter 10-digit start reg no."
-                  className="w-full h-11 px-3.5 text-sm font-mono font-semibold bg-white border border-slate-200/80 rounded-xl shadow-xs focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-hidden"
+                  className="w-full h-11 px-3.5 text-sm font-mono font-semibold tabular-nums bg-[#FAFBFD] focus:bg-white border border-slate-200 focus:border-[#00B074] focus:ring-4 focus:ring-emerald-500/10 rounded-xl outline-none placeholder:font-sans placeholder:font-normal placeholder:text-slate-400"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                   End Registration No.
                 </label>
                 <input
@@ -811,17 +796,17 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                   value={rangeEnd}
                   onChange={(e) => setRangeEnd(e.target.value.replace(/\D/g, '').slice(0, 10))}
                   placeholder="Enter 10-digit end reg no."
-                  className="w-full h-11 px-3.5 text-sm font-mono font-semibold bg-white border border-slate-200/80 rounded-xl shadow-xs focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-hidden"
+                  className="w-full h-11 px-3.5 text-sm font-mono font-semibold tabular-nums bg-[#FAFBFD] focus:bg-white border border-slate-200 focus:border-[#00B074] focus:ring-4 focus:ring-emerald-500/10 rounded-xl outline-none placeholder:font-sans placeholder:font-normal placeholder:text-slate-400"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <p className="text-xs text-slate-500 font-medium">
-                Each registration number from start to end will be queried individually in real-time.
+              <p className="text-xs text-slate-500">
+                Each registration number from start to end will be queried in real-time (up to 150 per run).
               </p>
               <div className="flex items-center gap-2">
-                <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider select-none">Quick Batch:</span>
+                <span className="text-slate-400 font-medium text-xs select-none">Quick Batch:</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -831,7 +816,7 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                       setSession('Even-(2024-25)');
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 transition-all cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-[#EBF7F0] hover:bg-emerald-100 text-[#009A65] border border-emerald-200 transition-colors cursor-pointer"
                   title="Load sample roll range 2101289121 to 2101289125"
                 >
                   <span>2101289121 – 2101289125</span>
@@ -846,7 +831,7 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
           <div className="space-y-3">
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-slate-300 hover:border-emerald-400 rounded-2xl p-6 text-center cursor-pointer transition-all bg-slate-50/50 hover:bg-emerald-50/30 shadow-xs"
+              className="border border-dashed border-slate-300 hover:border-[#00B074] rounded-2xl p-6 text-center cursor-pointer transition-all bg-[#FAFBFD] hover:bg-[#EBF7F0]/40"
             >
               <input
                 ref={fileInputRef}
@@ -855,22 +840,22 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                 onChange={handleFileUpload}
                 className="hidden"
               />
-              <Upload className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
-              <p className="text-sm font-bold text-slate-900">
+              <Upload className="w-8 h-8 text-[#00B074] mx-auto mb-2" />
+              <p className="text-sm font-semibold text-slate-900">
                 Click to browse or drop CSV/TXT file with student registration numbers
               </p>
-              <p className="text-xs text-slate-500 font-medium mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 Supports column headers, comma-separated, or one registration number per line
               </p>
             </div>
 
             {csvFileName && (
-              <div className="flex items-center justify-between p-3 bg-emerald-50/60 rounded-xl border border-emerald-200 text-xs shadow-xs">
+              <div className="flex items-center justify-between p-3 bg-[#EBF7F0] rounded-xl border border-emerald-200 text-xs">
                 <div className="flex items-center gap-2">
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-                  <span className="font-semibold text-slate-800">{csvFileName}</span>
+                  <FileSpreadsheet className="w-4 h-4 text-[#009A65]" />
+                  <span className="font-semibold text-slate-900">{csvFileName}</span>
                 </div>
-                <span className="font-mono font-semibold text-emerald-800">
+                <span className="font-mono font-semibold text-[#009A65]">
                   {extractedRolls.length} Registration Numbers Detected
                 </span>
               </div>
@@ -889,32 +874,34 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
               value={pastedText}
               onChange={(e) => setPastedText(e.target.value)}
               placeholder="e.g. 2001289001, 2001289002, 2001289003..."
-              className="w-full p-3 text-xs font-mono font-semibold bg-white border border-slate-200/80 rounded-xl shadow-xs focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-hidden"
+              className="w-full p-3.5 text-xs sm:text-sm font-mono bg-[#FAFBFD] focus:bg-white border border-slate-200 focus:border-[#00B074] focus:ring-4 focus:ring-emerald-500/10 rounded-xl outline-none"
             />
           </div>
         )}
 
         {/* Status Message */}
         {statusMessage && (
-          <div className="mt-4 p-3 bg-emerald-50 text-emerald-900 border border-emerald-200/80 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs">
+          <div className="mt-4 p-3.5 bg-[#EBF7F0] text-emerald-950 border border-emerald-200/80 rounded-xl text-xs font-medium flex items-center justify-between gap-2">
             <span>{statusMessage}</span>
             <button
+              type="button"
               onClick={() => setStatusMessage(null)}
-              className="text-emerald-700 hover:bg-emerald-100 text-xs px-2 py-0.5 rounded cursor-pointer font-bold"
+              aria-label="Dismiss status message"
+              className="text-emerald-700 hover:text-emerald-950 p-1 rounded cursor-pointer"
             >
-              ✕
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
 
         {/* Actions & Live Progress Controls */}
-        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="mt-5 pt-4 border-t border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
             {!isProcessing ? (
               <button
                 type="button"
                 onClick={() => handleStartBulkCheck()}
-                className="w-full sm:w-auto h-11 min-h-[44px] px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto h-11 min-h-[44px] px-6 py-2.5 bg-[#00B074] hover:bg-[#009A65] text-white font-semibold text-sm rounded-xl shadow-sm shadow-[#00B074]/25 transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-4 h-4 fill-white text-white" />
                 <span>Start Checking Results</span>
@@ -924,16 +911,20 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                 <button
                   type="button"
                   onClick={handleTogglePause}
-                  className="flex-1 sm:flex-none h-11 min-h-[44px] px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 sm:flex-none h-11 min-h-[44px] px-4 py-2 bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-xs rounded-xl border border-amber-300 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  {isPaused ? <Play className="w-3.5 h-3.5 fill-white" /> : <Pause className="w-3.5 h-3.5" />}
+                  {isPaused ? (
+                    <Play className="w-3.5 h-3.5 fill-amber-900 text-amber-900" />
+                  ) : (
+                    <Pause className="w-3.5 h-3.5" />
+                  )}
                   <span>{isPaused ? 'Resume' : 'Pause'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleStop}
-                  className="flex-1 sm:flex-none h-11 min-h-[44px] px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 sm:flex-none h-11 min-h-[44px] px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <StopCircle className="w-3.5 h-3.5" />
                   <span>Stop</span>
@@ -941,21 +932,20 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
               </div>
             )}
 
-            {/* Share Batch Link Button */}
             <button
               type="button"
               onClick={handleShareBulkLink}
-              className="w-full sm:w-auto h-11 min-h-[44px] px-4 py-2.5 bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200/80 text-xs font-semibold rounded-xl shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full sm:w-auto h-11 min-h-[44px] px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
               title="Share unique link to this class query"
             >
               {copiedShareLink ? (
                 <>
-                  <Check className="w-4 h-4 stroke-[2.5] text-emerald-600" />
-                  <span className="font-bold text-emerald-700">Link Copied!</span>
+                  <Check className="w-4 h-4 text-[#009A65]" />
+                  <span className="text-[#009A65]">Link Copied!</span>
                 </>
               ) : (
                 <>
-                  <Share2 className="w-4 h-4 stroke-[2] text-slate-600" />
+                  <Share2 className="w-4 h-4 text-[#00B074]" />
                   <span>Share Batch Link</span>
                 </>
               )}
@@ -969,20 +959,20 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                   setLogs([]);
                   setProgressCount(0);
                 }}
-                className="w-full sm:w-auto h-11 min-h-[44px] px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200/80 shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                className="w-full sm:w-auto h-11 min-h-[44px] px-4 py-2 bg-white hover:bg-rose-50 hover:border-rose-200 text-slate-600 hover:text-rose-600 text-xs font-semibold rounded-xl border border-slate-200 transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+                <RotateCcw className="w-3.5 h-3.5" />
                 <span>Clear Table</span>
               </button>
             )}
           </div>
 
-          {/* Active Tracker Pill */}
           {isProcessing && activeRoll && (
-            <div className="flex items-center gap-2 px-3.5 py-1.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-mono text-emerald-900 shadow-xs animate-pulse">
-              <Activity className="w-4 h-4 text-emerald-600 animate-spin" />
+            <div className="flex items-center gap-2 px-3.5 py-2 bg-[#EBF7F0] border border-emerald-200 rounded-xl text-xs font-medium text-emerald-900">
+              <Activity className="w-4 h-4 text-[#009A65] animate-spin" />
               <span>
-                Accessing Reg No: <strong className="font-bold">{activeRoll}</strong> ({progressCount + 1}/{totalToProcess})
+                Accessing Reg No: <strong className="font-mono">{activeRoll}</strong> ({progressCount + 1}/
+                {totalToProcess})
               </span>
             </div>
           )}
@@ -991,54 +981,48 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
         {/* Progress Bar */}
         {isProcessing && totalToProcess > 0 && (
           <div className="mt-4 pt-2">
-            <div className="flex justify-between text-xs font-mono font-semibold text-slate-700 mb-1.5">
-              <span>Overall Progress:</span>
+            <div className="flex justify-between text-xs font-medium text-slate-600 mb-1.5 tabular-nums">
+              <span>Overall Progress</span>
               <span>
-                {progressCount} of {totalToProcess} processed ({Math.round((progressCount / totalToProcess) * 100)}%)
+                {progressCount} of {totalToProcess} processed (
+                {Math.round((progressCount / totalToProcess) * 100)}%)
               </span>
             </div>
-            <div className="w-full h-2.5 bg-slate-100 border border-slate-200 rounded-full overflow-hidden p-0.5">
+            <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-300"
+                className="h-full bg-[#00B074] rounded-full transition-all duration-300"
                 style={{ width: `${Math.round((progressCount / totalToProcess) * 100)}%` }}
               />
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Live Student Data Access Stream Drawer */}
       {logs.length > 0 && (
-        <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs no-print">
-          <div className="px-3 sm:px-5 py-2 sm:py-3 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-emerald-600 shrink-0">
-                <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 animate-pulse" />
+        <div className="bg-white border border-slate-200/80 shadow-xs rounded-2xl overflow-hidden no-print">
+          <div className="px-4 sm:px-5 py-3 bg-[#FAFCFB] border-b border-slate-200/80 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-[#EBF7F0] border border-emerald-200/80 flex items-center justify-center text-[#009A65] shrink-0">
+                <Activity className="w-4 h-4" />
               </div>
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="font-bold text-slate-900 text-xs sm:text-sm truncate">
-                  <span className="sm:hidden">Live Stream</span>
-                  <span className="hidden sm:inline">Live Student Data Access Stream</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-cabinet font-bold text-slate-900 text-xs sm:text-sm truncate">
+                  Live Student Data Stream
                 </span>
-                <span className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                  Active
+                <span className="text-xs font-mono text-slate-400 hidden sm:inline tabular-nums">
+                  · {logs.length} entries
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-              <span className="text-[10px] sm:text-[11px] text-slate-500 font-mono font-medium hidden xs:inline">
-                {logs.length} entries
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowLiveConsole(!showLiveConsole)}
-                className="text-[10px] sm:text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200/80 px-2 sm:px-3 py-1 rounded-lg sm:rounded-xl transition-colors cursor-pointer shadow-xs whitespace-nowrap"
-              >
-                {showLiveConsole ? 'Hide Stream' : 'Show Stream'}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowLiveConsole(!showLiveConsole)}
+              className="text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {showLiveConsole ? 'Hide Stream' : 'Show Stream'}
+            </button>
           </div>
 
           {showLiveConsole && (
@@ -1052,15 +1036,17 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                 return (
                   <div
                     key={log.id}
-                    className="px-3 sm:px-4 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-[10px] sm:text-xs hover:bg-slate-50/70 transition-colors"
+                    className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-slate-50/70 transition-colors"
                   >
-                    <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap min-w-0">
-                      <span className="text-[9px] sm:text-[10px] font-mono text-slate-400 font-medium">[{log.timestamp}]</span>
-                      <span className="font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] border border-slate-200">
+                    <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+                      <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                        {log.timestamp}
+                      </span>
+                      <span className="font-mono font-semibold text-slate-800 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
                         {log.rollNo}
                       </span>
                       {log.name && (
-                        <span className="font-medium text-slate-800 truncate max-w-[120px] xs:max-w-xs text-[10px] sm:text-xs">
+                        <span className="font-semibold text-slate-800 truncate max-w-[160px] sm:max-w-xs">
                           {log.name}
                         </span>
                       )}
@@ -1068,28 +1054,26 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
 
                     <div className="shrink-0">
                       {isPending ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium bg-amber-50 text-amber-800 border border-amber-200 animate-pulse">
-                          <Activity className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-600 animate-spin" />
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700">
+                          <Activity className="w-3 h-3 animate-spin" />
                           <span>Querying...</span>
                         </span>
                       ) : isSuccess ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-emerald-600 stroke-[2.5]" />
-                          <span>All Clear • SGPA {log.sgpa?.toFixed(2)}</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#009A65]">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span className="font-mono tabular-nums">
+                            All Clear · SGPA {log.sgpa?.toFixed(2)}
+                          </span>
                         </span>
                       ) : isBacklog ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                          <AlertTriangle className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-rose-600 stroke-[2.5]" />
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-600">
+                          <AlertTriangle className="w-3.5 h-3.5" />
                           <span>{log.message}</span>
                         </span>
                       ) : isNotFound ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                          Not Published
-                        </span>
+                        <span className="text-xs font-medium text-slate-400">Not Published</span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200">
-                          {log.message}
-                        </span>
+                        <span className="text-xs font-medium text-rose-600">{log.message}</span>
                       )}
                     </div>
                   </div>
@@ -1105,114 +1089,109 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
         <div className="space-y-4">
           {/* Top Metric Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 print:grid-cols-5 print:gap-2 print:mb-3">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
-              <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block">
-                Total Loaded
-              </span>
-              <span className="text-2xl font-bold text-slate-900 font-mono">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs text-slate-500 font-medium block">Total Loaded</span>
+              <span className="text-2xl font-cabinet font-black text-slate-900 font-mono tabular-nums mt-1 block">
                 {results.length}
               </span>
-              <span className="text-[11px] text-slate-500 font-medium block mt-0.5">Students accessed</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">Students accessed</span>
             </div>
 
-            <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200/80 shadow-xs">
-              <span className="text-[10px] text-emerald-800 font-semibold uppercase tracking-wider block">
-                All Clear (Passed)
-              </span>
-              <span className="text-2xl font-bold text-emerald-900 font-mono">
+            <div className="bg-[#EBF7F0] p-4 rounded-2xl border border-emerald-200/80 shadow-2xs">
+              <span className="text-xs text-emerald-800 font-medium block">All Clear (Passed)</span>
+              <span className="text-2xl font-cabinet font-black text-[#009A65] font-mono tabular-nums mt-1 block">
                 {passedRecords.length}
               </span>
-              <span className="text-[11px] text-emerald-700 font-semibold block mt-0.5">
+              <span className="text-[11px] text-emerald-700 font-medium block mt-0.5 tabular-nums">
                 {validRecords.length > 0
                   ? `${Math.round((passedRecords.length / validRecords.length) * 100)}% Pass Rate`
                   : '0%'}
               </span>
             </div>
 
-            <div className="bg-rose-50/70 p-4 rounded-2xl border border-rose-200/80 shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-rose-800 font-semibold uppercase tracking-wider block">
-                  With Backlogs
-                </span>
-                <span className="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border border-rose-300 bg-rose-100 text-rose-800">
-                  Strict
-                </span>
-              </div>
-              <span className="text-2xl font-bold text-rose-900 font-mono">
+            <div className="bg-rose-50/80 p-4 rounded-2xl border border-rose-200/80 shadow-2xs">
+              <span className="text-xs text-rose-800 font-medium block">With Backlogs</span>
+              <span className="text-2xl font-cabinet font-black text-rose-700 font-mono tabular-nums mt-1 block">
                 {backlogRecords.length}
               </span>
-              <div className="flex items-center gap-1.5 mt-1 text-[10px] font-mono flex-wrap">
-                <span className="text-rose-900 font-semibold bg-white/90 px-1.5 py-0.5 rounded border border-rose-200 shadow-xs">
-                  {totalClassExtBacklogs} F(EX)
-                </span>
-                <span className="text-amber-900 font-semibold bg-white/90 px-1.5 py-0.5 rounded border border-amber-200 shadow-xs">
-                  {totalClassIntBacklogs} F(INT)
-                </span>
+              <div className="flex items-center gap-2 mt-1 text-[11px] font-mono text-rose-700 flex-wrap tabular-nums">
+                <span>{totalClassExtBacklogs} F(EX)</span>
+                <span aria-hidden="true">·</span>
+                <span>{totalClassIntBacklogs} F(INT)</span>
               </div>
             </div>
 
-            <div className="bg-teal-50/70 p-4 rounded-2xl border border-teal-200/80 shadow-xs">
-              <span className="text-[10px] text-teal-800 font-semibold uppercase tracking-wider block">
-                Class Mean SGPA
-              </span>
-              <span className="text-2xl font-bold text-teal-900 font-mono">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+              <span className="text-xs text-slate-500 font-medium block">Class Mean SGPA</span>
+              <span className="text-2xl font-cabinet font-black text-slate-900 font-mono tabular-nums mt-1 block">
                 {averageSgpa}
               </span>
-              <span className="text-[11px] text-teal-700 font-semibold block mt-0.5">Average score</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">Average score</span>
             </div>
 
-            <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200/80 shadow-xs col-span-2 sm:col-span-1">
-              <span className="text-[10px] text-amber-900 font-semibold uppercase tracking-wider block flex items-center gap-1">
-                <Award className="w-3.5 h-3.5 text-amber-600 stroke-[2.2]" />
-                Class Topper
+            <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200/80 shadow-2xs col-span-2 sm:col-span-1">
+              <span className="text-xs text-amber-800 font-medium flex items-center gap-1">
+                <Award className="w-3.5 h-3.5 text-amber-600" />
+                <span>Class Topper</span>
               </span>
-              <span className="text-2xl font-bold text-amber-950 font-mono">
+              <span className="text-2xl font-cabinet font-black text-slate-900 font-mono tabular-nums mt-1 block">
                 {topperStudent ? topperStudent.sgpa.toFixed(2) : '0.00'}
               </span>
-              <span className="text-[10px] text-amber-800 font-semibold truncate block mt-0.5" title={topperStudent?.studentName}>
+              <span
+                className="text-[11px] text-amber-900 font-medium truncate block mt-0.5"
+                title={topperStudent?.studentName}
+              >
                 {topperStudent ? topperStudent.studentName : 'No records'}
               </span>
             </div>
           </div>
 
-          {/* Table Container with Increased Width for All Papers */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          {/* Table Container */}
+          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06)] overflow-hidden">
             {/* Table Control Bar */}
-            <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3 no-print">
-              {/* Search & Status Filters */}
+            <div className="p-4 sm:p-5 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#FAFCFB] no-print">
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="relative w-full sm:w-60">
+                <div className="relative w-full sm:w-64">
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search by name, roll no, branch..."
-                    className="w-full h-10 pl-8 pr-3 text-xs bg-slate-50 hover:bg-white focus:bg-white border border-slate-200/80 rounded-xl font-medium focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-hidden transition-all shadow-xs"
+                    className="w-full h-10 pl-9 pr-3 text-xs bg-white border border-slate-200 focus:border-[#00B074] rounded-xl font-medium outline-none transition-all"
                   />
-                  <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-3 pointer-events-none" />
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
                 </div>
 
-                <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60 text-xs">
+                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80 text-xs font-semibold">
                   <button
+                    type="button"
                     onClick={() => setFilterStatus('ALL')}
-                    className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer font-semibold ${
-                      filterStatus === 'ALL' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                      filterStatus === 'ALL'
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     All ({results.length})
                   </button>
                   <button
+                    type="button"
                     onClick={() => setFilterStatus('PASSED')}
-                    className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer font-semibold ${
-                      filterStatus === 'PASSED' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                      filterStatus === 'PASSED'
+                        ? 'bg-[#00B074] text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     Pass ({passedRecords.length})
                   </button>
                   <button
+                    type="button"
                     onClick={() => setFilterStatus('BACKLOG')}
-                    className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer font-semibold ${
-                      filterStatus === 'BACKLOG' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                      filterStatus === 'BACKLOG'
+                        ? 'bg-rose-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     Backlog ({backlogRecords.length})
@@ -1225,7 +1204,7 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                 <select
                   value={sortBy}
                   onChange={(e: any) => setSortBy(e.target.value)}
-                  className="h-10 px-3 text-xs font-semibold bg-white border border-slate-200/80 rounded-xl text-slate-800 shadow-xs cursor-pointer focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-hidden"
+                  className="h-10 px-3 text-xs font-semibold bg-white border border-slate-200 focus:border-[#00B074] rounded-xl text-slate-800 cursor-pointer outline-none"
                 >
                   <option value="SGPA_DESC">Sort: SGPA (Highest First)</option>
                   <option value="SGPA_ASC">Sort: SGPA (Lowest First)</option>
@@ -1237,8 +1216,8 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                   <button
                     type="button"
                     onClick={handleRetryUnresolved}
-                    className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                    title="Retry only unresolved student records (resolves intermittent network drops)"
+                    className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                    title="Retry only unresolved student records"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Retry ({results.filter((r) => r.status === 'NOT_FOUND').length})</span>
@@ -1248,18 +1227,17 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                 <button
                   type="button"
                   onClick={handleShareBulkLink}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200/80 rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                  title="Share unique link to this class result table"
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
                   {copiedShareLink ? (
                     <>
-                      <Check className="w-3.5 h-3.5 stroke-[2.5] text-emerald-600" />
-                      <span className="font-bold text-emerald-700">Copied!</span>
+                      <Check className="w-3.5 h-3.5 text-[#009A65]" />
+                      <span className="text-[#009A65]">Copied!</span>
                     </>
                   ) : (
                     <>
-                      <Share2 className="w-3.5 h-3.5 stroke-[2] text-slate-600" />
-                      <span>Share Batch Link</span>
+                      <Share2 className="w-3.5 h-3.5 text-[#00B074]" />
+                      <span>Share Link</span>
                     </>
                   )}
                 </button>
@@ -1267,10 +1245,9 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                 <button
                   type="button"
                   onClick={handleExportResultsCsv}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                  title="Export results table with all paper grades to CSV"
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 stroke-[2] text-emerald-700" />
+                  <Download className="w-3.5 h-3.5 text-slate-600" />
                   <span>Export CSV</span>
                 </button>
 
@@ -1278,62 +1255,66 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                   type="button"
                   onClick={handleGenerateBulkPdf}
                   disabled={isExportingPdf}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-75"
-                  title="Generate official vector PDF class report with all paper grades"
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-[#00B074] hover:bg-[#009A65] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-75"
                 >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>{isExportingPdf ? 'Generating PDF...' : bulkPdfDownloaded ? 'PDF Saved' : 'Download PDF'}</span>
+                  <FileText className="w-3.5 h-3.5 text-white" />
+                  <span>
+                    {isExportingPdf ? 'Generating...' : bulkPdfDownloaded ? 'PDF Saved' : 'Download PDF'}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handlePrintBulk}
-                  className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                  title="Print Class Summary and download PDF"
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Result</span>
+                  <Printer className="w-3.5 h-3.5 text-white" />
+                  <span>Print</span>
                 </button>
               </div>
             </div>
 
-            {/* Quick Grade Scale Legend (Desktop/Tablet) */}
-            <div className="hidden md:flex items-center justify-between px-4 py-2 bg-slate-50/70 border-b border-slate-100 text-xs text-slate-600 no-print">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-slate-700 flex items-center gap-1 text-[11px]">
-                  <HelpCircle className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Grading Scale:</span>
+            {/* Quick Grade Scale Legend */}
+            <div className="hidden md:flex items-center justify-between px-5 py-2.5 bg-slate-50/70 border-b border-slate-200/70 text-xs text-slate-600 no-print">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="font-semibold text-slate-700 flex items-center gap-1.5">
+                  <HelpCircle className="w-3.5 h-3.5 text-[#00B074]" />
+                  <span>Scale:</span>
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded font-semibold">
+                <span className="text-emerald-700 font-medium">
                   Cleared: O (10), E (9), A (8), B (7), C (6), D (5)
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded font-bold">
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span className="text-rose-600 font-medium">
                   Backlog: F (Exam), M (Malpractice), S (Absent)
                 </span>
-                <span className="text-[10px] text-slate-500 font-mono">
-                  * = Rechecked
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
                 </span>
+                <span className="text-slate-500">* = Rechecked</span>
               </div>
-              <span className="text-[11px] font-medium text-slate-500 font-mono">
+              <span className="text-xs font-mono font-semibold text-slate-700 tabular-nums">
                 {sortedFilteredResults.length} / {results.length} Students
               </span>
             </div>
 
-            {/* Desktop/Tablet Table (hidden md:block print:block) */}
+            {/* Desktop/Tablet Table */}
             <div className="hidden md:block overflow-x-auto w-full print:block">
-              <table className="w-full text-left text-xs text-slate-800 border-collapse min-w-[1150px] print:min-w-full">
-                <thead className="bg-slate-50 text-slate-700 uppercase text-[11px] font-semibold tracking-wider border-b border-slate-200/80">
+              <table className="w-full text-left text-xs text-slate-900 border-collapse min-w-[1150px] print:min-w-full">
+                <thead className="bg-slate-50 text-slate-600 text-xs font-semibold border-b border-slate-200/80">
                   <tr>
-                    <th className="py-3 px-3 w-12 text-center border-r border-slate-200/60">Rank</th>
-                    <th className="py-3 px-3 w-28 border-r border-slate-200/60">Reg No.</th>
-                    <th className="py-3 px-4 w-44 border-r border-slate-200/60">Student Name</th>
-                    <th className="py-3 px-4 w-48 border-r border-slate-200/60">Branch &amp; College</th>
-                    <th className="py-3 px-3 w-20 text-center border-r border-slate-200/60">SGPA</th>
-                    <th className="py-3 px-3 w-16 text-center border-r border-slate-200/60">Credits</th>
-                    <th className="py-3 px-4 min-w-[500px] lg:min-w-[620px] border-r border-slate-200/60">
-                      Subjects (Code &amp; Name) &amp; Obtained Grades
+                    <th className="py-3.5 px-3 w-14 text-center">Rank</th>
+                    <th className="py-3.5 px-3 w-28">Reg No.</th>
+                    <th className="py-3.5 px-4 w-44">Student Name</th>
+                    <th className="py-3.5 px-4 w-48">Branch &amp; College</th>
+                    <th className="py-3.5 px-3 w-20 text-center">SGPA</th>
+                    <th className="py-3.5 px-3 w-16 text-center">Credits</th>
+                    <th className="py-3.5 px-4 min-w-[500px] lg:min-w-[620px]">
+                      Subjects &amp; Obtained Grades
                     </th>
-                    <th className="py-3 px-3 w-20 text-center no-print">Action</th>
+                    <th className="py-3.5 px-3 w-24 text-center no-print">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1347,133 +1328,133 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                         key={`${st.rollNo}-${idx}`}
                         className={`transition-colors ${
                           isTopper
-                            ? 'bg-amber-50/60 font-medium'
+                            ? 'bg-amber-50/40'
                             : hasBacklog
-                            ? 'bg-rose-50/40'
-                            : idx % 2 === 0
-                            ? 'bg-white'
-                            : 'bg-slate-50/50'
-                        } hover:bg-slate-50`}
+                            ? 'bg-rose-50/25'
+                            : 'bg-white'
+                        } hover:bg-slate-50/70`}
                       >
-                        <td className="py-3 px-3 text-center border-r border-slate-100 font-mono font-semibold text-slate-500 align-top">
+                        <td className="py-3.5 px-3 text-center font-mono font-semibold text-slate-600 align-top tabular-nums">
                           {isTopper ? '🏆 1' : idx + 1}
                         </td>
-                        <td className="py-3 px-3 border-r border-slate-100 font-mono font-semibold text-slate-800 align-top">
-                          <span className="bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                            {st.rollNo}
-                          </span>
+                        <td className="py-3.5 px-3 font-mono font-semibold text-slate-900 align-top tabular-nums">
+                          {st.rollNo}
                         </td>
-                        <td className="py-3 px-4 border-r border-slate-100 font-semibold text-slate-900 align-top">
+                        <td className="py-3.5 px-4 font-semibold text-slate-900 align-top">
                           {st.studentName}
                         </td>
-                        <td className="py-3 px-4 border-r border-slate-100 text-slate-600 align-top break-words whitespace-normal print:whitespace-normal">
-                          <span className="block font-semibold text-slate-900 break-words print:whitespace-normal">{st.branchName}</span>
-                          <span className="block text-[11px] text-slate-500 break-words print:whitespace-normal mt-1 leading-snug font-medium">
+                        <td className="py-3.5 px-4 text-slate-600 align-top break-words whitespace-normal">
+                          <span className="block font-semibold text-slate-800">{st.branchName}</span>
+                          <span className="block text-[11px] text-slate-500 mt-1 leading-snug">
                             {st.collegeName}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-center border-r border-slate-100 font-mono font-bold text-sm align-top">
+                        <td className="py-3.5 px-3 text-center font-mono font-bold text-sm align-top tabular-nums">
                           {st.sgpa > 0 ? (
-                            <span className="bg-emerald-50 text-emerald-800 px-2.5 py-0.5 rounded-md border border-emerald-200">
+                            <span
+                              className={`px-2 py-0.5 rounded-lg border ${
+                                hasBacklog
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-[#EBF7F0] text-[#009A65] border-emerald-200'
+                              }`}
+                            >
                               {st.sgpa.toFixed(2)}
                             </span>
                           ) : (
                             <span className="text-slate-400">0.00</span>
                           )}
                         </td>
-                        <td className="py-3 px-3 text-center border-r border-slate-100 font-mono font-semibold text-slate-700 align-top">
+                        <td className="py-3.5 px-3 text-center font-mono font-semibold text-slate-700 align-top tabular-nums">
                           {st.credits}
                         </td>
 
-                        {/* WIDE Subjects & Obtained Grades Column */}
-                        <td className="py-3 px-4 border-r border-slate-100 min-w-[500px] lg:min-w-[620px] align-top break-words print:whitespace-normal">
+                        <td className="py-3.5 px-4 min-w-[500px] lg:min-w-[620px] align-top break-words">
                           {st.status !== 'NOT_FOUND' ? (
                             <div className="space-y-2">
-                              {/* Overall Status Pill */}
-                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
                                 {st.status === 'PASSED' ? (
-                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5] shrink-0" />
+                                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#009A65]">
+                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                     <span>All Clear ({allPapers.length} Papers Cleared)</span>
                                   </span>
                                 ) : (
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600 stroke-[2.5] shrink-0" />
+                                  <div className="flex items-center gap-2 flex-wrap text-rose-700 font-semibold">
+                                    <span className="inline-flex items-center gap-1">
+                                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                                       {st.backlogsCount} Backlog{st.backlogsCount > 1 ? 's' : ''}
                                     </span>
                                     {(st.externalBacklogsCount || 0) > 0 && (
-                                      <span
-                                        className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-100 text-rose-900 border border-rose-300"
-                                        title="External Exam Failures"
-                                      >
+                                      <span className="text-[11px] font-mono bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">
                                         {st.externalBacklogsCount} F(EX)
                                       </span>
                                     )}
                                     {(st.internalBacklogsCount || 0) > 0 && (
-                                      <span
-                                        className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-900 border border-amber-300"
-                                        title="Internal Assessment Failures"
-                                      >
+                                      <span className="text-[11px] font-mono bg-amber-50 border border-amber-200 text-amber-800 px-1.5 py-0.5 rounded">
                                         {st.internalBacklogsCount} F(INT)
                                       </span>
                                     )}
                                   </div>
                                 )}
-                                <span className="text-[10px] font-semibold text-slate-500 font-mono">
-                                  Passed: {st.passedSubjects}/{st.totalSubjects} • Credits: {st.credits}
+                                <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                                  Passed: {st.passedSubjects}/{st.totalSubjects} · Credits: {st.credits}
                                 </span>
                               </div>
 
-                              {/* All Evaluated Papers with Subject Code, Subject Name & Obtained Grade */}
                               <div className="grid grid-cols-1 xl:grid-cols-2 gap-1.5 pt-0.5">
                                 {allPapers.map((paper, pIdx) => {
                                   const isFail = paper.isBacklog;
-                                  let cardBorder = 'bg-white border-slate-200/80 hover:border-slate-300';
-                                  let gradeBadge = 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold';
-
-                                  if (isFail) {
-                                    cardBorder = 'bg-rose-50/50 border-rose-200';
-                                    gradeBadge = 'bg-rose-600 text-white font-bold';
-                                  }
-
                                   return (
                                     <div
                                       key={pIdx}
-                                      className={`p-2 rounded-xl border text-xs leading-snug flex items-center justify-between gap-2.5 transition-all shadow-2xs ${cardBorder}`}
+                                      className={`p-2 rounded-lg border text-xs leading-snug flex items-center justify-between gap-2 transition-colors ${
+                                        isFail
+                                          ? 'bg-rose-50/70 border-rose-200/80'
+                                          : 'bg-[#FAFBFD] border-slate-200/70'
+                                      }`}
                                     >
                                       <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                                        <span className="font-mono font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-[11px] shrink-0">
+                                        <span className="font-mono font-semibold text-slate-600 text-[11px] shrink-0">
                                           {paper.code}
                                         </span>
-                                        <span className="font-semibold text-slate-800 text-xs break-words print:whitespace-normal">
+                                        <span className="font-medium text-slate-800 text-xs break-words">
                                           {paper.name || 'Subject'}
                                         </span>
                                       </div>
-                                      <div className="shrink-0 flex items-center">
-                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-md font-mono text-xs ${gradeBadge}`}>
-                                          {paper.grade}
-                                          {paper.recheck === 1 && (
-                                            <span className="text-red-500 font-bold text-sm ml-0.5 leading-none" title="Grade updated via official rechecking">*</span>
-                                          )}
-                                        </span>
-                                      </div>
+                                      <span
+                                        className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-md font-mono text-xs font-bold border ${
+                                          isFail
+                                            ? 'bg-rose-600 text-white border-rose-600'
+                                            : 'bg-[#EBF7F0] text-[#009A65] border-emerald-200'
+                                        }`}
+                                      >
+                                        {paper.grade}
+                                        {paper.recheck === 1 && (
+                                          <span
+                                            className="text-rose-500 font-bold ml-0.5"
+                                            title="Grade updated via official rechecking"
+                                          >
+                                            *
+                                          </span>
+                                        )}
+                                      </span>
                                     </div>
                                   );
                                 })}
                               </div>
                             </div>
                           ) : (
-                            <span className="text-slate-400 font-medium text-[11px]">Record Not Published</span>
+                            <span className="text-slate-400 font-medium text-xs">
+                              Record Not Published
+                            </span>
                           )}
                         </td>
 
-                        <td className="py-3 px-3 text-center no-print align-top">
+                        <td className="py-3.5 px-3 text-center no-print align-top">
                           {st.status !== 'NOT_FOUND' && (
                             <button
                               type="button"
                               onClick={() => onViewStudentMarks(st.rollNo, st.semId, session)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl shadow-xs transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-[#00B074] hover:bg-[#009A65] text-white rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                               title="View detailed marksheet"
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -1488,42 +1469,28 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
               </table>
             </div>
 
-            {/* Mobile Student Results Card View (md:hidden no-print) */}
+            {/* Mobile Student Results Card View */}
             <div className="md:hidden p-3.5 space-y-3 no-print bg-[#FAFBFD]">
-              {/* Mobile Micro Legend & View Mode Toggle */}
-              <div className="bg-white border border-slate-200/90 rounded-xl p-2.5 shadow-2xs flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-1 text-[11px]">
-                  <span className="font-semibold text-slate-700 flex items-center gap-1">
-                    <HelpCircle className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Grading Legend:</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !showAllSubjectNames;
-                      setShowAllSubjectNames(next);
-                      const bulkRolls: Record<string, boolean> = {};
-                      sortedFilteredResults.forEach((r) => {
-                        bulkRolls[r.rollNo] = next;
-                      });
-                      setExpandedCardRolls(bulkRolls);
-                    }}
-                    className="text-[10px] font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-2 py-0.5 rounded-md cursor-pointer transition-colors"
-                  >
-                    {showAllSubjectNames ? 'Compact Badges All' : 'Show All Names'}
-                  </button>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono">
-                  <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.2 rounded font-semibold">
-                    Pass: O, E, A, B, C, D
-                  </span>
-                  <span className="bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.2 rounded font-bold">
-                    Backlog: F, M, S
-                  </span>
-                  <span className="text-slate-400 font-sans">
-                    (* = Rechecked)
-                  </span>
-                </div>
+              <div className="bg-white border border-slate-200/80 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-slate-700 flex items-center gap-1.5">
+                  <HelpCircle className="w-3.5 h-3.5 text-[#00B074]" />
+                  <span>{sortedFilteredResults.length} Students</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !showAllSubjectNames;
+                    setShowAllSubjectNames(next);
+                    const bulkRolls: Record<string, boolean> = {};
+                    sortedFilteredResults.forEach((r) => {
+                      bulkRolls[r.rollNo] = next;
+                    });
+                    setExpandedCardRolls(bulkRolls);
+                  }}
+                  className="text-xs font-semibold text-[#009A65] bg-[#EBF7F0] border border-emerald-200 px-2.5 py-1 rounded-lg cursor-pointer"
+                >
+                  {showAllSubjectNames ? 'Compact View' : 'Show Subject Names'}
+                </button>
               </div>
 
               {sortedFilteredResults.map((st, idx) => {
@@ -1538,104 +1505,76 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                 return (
                   <div
                     key={`m-bulk-${st.rollNo}-${idx}`}
-                    className={`p-4 rounded-2xl border transition-all shadow-xs ${
+                    className={`p-4 rounded-2xl border transition-colors ${
                       isTopper
-                        ? 'bg-amber-50/70 border-amber-200'
+                        ? 'bg-amber-50/40 border-amber-200'
                         : hasBacklog
-                        ? 'bg-rose-50/50 border-rose-200'
-                        : 'bg-white border-slate-200/80 hover:border-slate-300'
+                        ? 'bg-rose-50/30 border-rose-200'
+                        : 'bg-white border-slate-200/80'
                     }`}
                   >
-                    {/* Top Row: Rank, Reg No, SGPA */}
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-lg border ${
-                            isTopper
-                              ? 'bg-amber-100 text-amber-900 border-amber-300'
-                              : 'bg-slate-100 text-slate-700 border-slate-200'
-                          }`}
-                        >
+                      <div className="flex items-center gap-2 text-xs font-mono">
+                        <span className="font-bold text-slate-600">
                           #{isTopper ? '1 TOPPER' : idx + 1}
                         </span>
-                        <span className="font-mono font-semibold text-xs bg-white text-slate-800 border border-slate-200 px-2 py-0.5 rounded-lg shadow-2xs">
-                          {st.rollNo}
+                        <span className="text-slate-400" aria-hidden="true">
+                          ·
                         </span>
+                        <span className="font-semibold text-slate-900">{st.rollNo}</span>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        {st.sgpa > 0 ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            SGPA: {st.sgpa.toFixed(2)}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-mono text-slate-400 bg-slate-50 border border-slate-200">
-                            SGPA: 0.00
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Student Name */}
-                    <h4 className="font-bold text-slate-900 text-sm leading-snug">
-                      {st.studentName}
-                    </h4>
-
-                    {/* Branch & College */}
-                    <div className="mt-1 text-xs text-slate-600 leading-tight">
-                      <span className="font-semibold text-slate-800">{st.branchName}</span>
-                      <p className="text-[11px] text-slate-500 mt-0.5 font-medium">{st.collegeName}</p>
-                    </div>
-
-                    {/* Status Badge & Counts */}
-                    <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
-                      {st.status === 'PASSED' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5] shrink-0" />
-                          <span>All Clear ({allPapers.length} Cleared)</span>
-                        </span>
-                      ) : st.status === 'BACKLOG' ? (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                            <AlertTriangle className="w-3.5 h-3.5 text-rose-600 stroke-[2.5] shrink-0" />
-                            {st.backlogsCount} Backlog{st.backlogsCount > 1 ? 's' : ''}
-                          </span>
-                          {(st.externalBacklogsCount || 0) > 0 && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-100 text-rose-900 border border-rose-300">
-                              {st.externalBacklogsCount} F(EX)
-                            </span>
-                          )}
-                          {(st.internalBacklogsCount || 0) > 0 && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                              {st.internalBacklogsCount} F(INT)
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 font-medium text-xs">Record Not Published</span>
-                      )}
-
-                      <span className="text-[11px] font-mono font-medium text-slate-600">
-                        Credits: {st.credits}
+                      <span
+                        className={`px-2 py-0.5 rounded-lg text-xs font-mono font-bold border ${
+                          hasBacklog
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-[#EBF7F0] text-[#009A65] border-emerald-200'
+                        }`}
+                      >
+                        SGPA: {st.sgpa > 0 ? st.sgpa.toFixed(2) : '0.00'}
                       </span>
                     </div>
 
-                    {/* Evaluated Papers List - Space-saving Badge UI */}
+                    <h4 className="font-cabinet font-bold text-slate-900 text-sm leading-snug">
+                      {st.studentName}
+                    </h4>
+                    <p className="text-xs text-slate-500 mt-0.5">{st.branchName}</p>
+
+                    <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                      {st.status === 'PASSED' ? (
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#009A65]">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>All Clear ({allPapers.length} Cleared)</span>
+                        </span>
+                      ) : st.status === 'BACKLOG' ? (
+                        <span className="inline-flex items-center gap-1 font-semibold text-rose-600">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {st.backlogsCount} Backlog{st.backlogsCount > 1 ? 's' : ''}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">Record Not Published</span>
+                      )}
+
+                      <span className="font-mono text-slate-500 tabular-nums">
+                        {st.credits} cr
+                      </span>
+                    </div>
+
                     {allPapers.length > 0 && (
-                      <div className="mt-2.5 pt-2 border-t border-slate-100">
-                        <div className="flex items-center justify-between gap-1.5 mb-1.5">
-                          <span className="text-[10px] uppercase font-semibold text-slate-500 tracking-wider flex items-center gap-1">
-                            <span>Subject Grades</span>
-                            <span className="text-slate-400 font-mono">({allPapers.length})</span>
+                      <div className="mt-2.5 pt-2.5 border-t border-slate-100">
+                        <div className="flex items-center justify-between gap-1.5 mb-2">
+                          <span className="text-xs font-medium text-slate-500">
+                            Subjects ({allPapers.length})
                           </span>
                           <button
                             type="button"
                             onClick={() => toggleCardRoll(st.rollNo)}
-                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-200/80 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
-                            title={isCardExpanded ? 'Switch to compact badges' : 'View full subject titles'}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
                           >
-                            <span>{isCardExpanded ? 'Compact' : 'Names'}</span>
+                            <span>{isCardExpanded ? 'Compact' : 'Show Names'}</span>
                             <ChevronDown
-                              className={`w-3 h-3 transition-transform duration-200 ${
+                              className={`w-3.5 h-3.5 transition-transform ${
                                 isCardExpanded ? 'rotate-180' : ''
                               }`}
                             />
@@ -1643,96 +1582,69 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                         </div>
 
                         {isCardExpanded ? (
-                          /* Expanded view showing full subject names */
-                          <div className="space-y-1.5 pt-0.5">
-                            {allPapers.map((paper, pIdx) => {
-                              const isFail = paper.isBacklog;
-                              return (
-                                <div
-                                  key={`m-p-exp-${pIdx}`}
-                                  className={`p-1.5 px-2 rounded-lg border text-xs flex items-center justify-between gap-2 transition-all ${
-                                    isFail
-                                      ? 'bg-rose-50/70 border-rose-200'
-                                      : 'bg-slate-50/70 border-slate-200/80'
-                                  }`}
-                                >
-                                  <div className="min-w-0 flex items-center gap-1.5">
-                                    <span className="font-mono font-semibold text-[10px] bg-white text-slate-700 px-1.5 py-0.2 rounded border border-slate-200 shrink-0">
-                                      {paper.code}
-                                    </span>
-                                    <span className="font-medium text-slate-800 text-[11px] truncate">
-                                      {paper.name || 'Subject'}
-                                    </span>
-                                  </div>
-                                  <span
-                                    className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded font-mono text-xs font-bold ${
-                                      isFail
-                                        ? 'bg-rose-600 text-white'
-                                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                    }`}
-                                  >
-                                    {paper.grade}
-                                    {paper.recheck === 1 && (
-                                      <span className="text-red-500 font-bold ml-0.5" title="Grade updated via official rechecking">
-                                        *
-                                      </span>
-                                    )}
+                          <div className="space-y-1.5">
+                            {allPapers.map((paper, pIdx) => (
+                              <div
+                                key={`m-p-exp-${pIdx}`}
+                                className={`p-2 rounded-lg border text-xs flex items-center justify-between gap-2 ${
+                                  paper.isBacklog
+                                    ? 'bg-rose-50/70 border-rose-200'
+                                    : 'bg-[#FAFBFD] border-slate-200/70'
+                                }`}
+                              >
+                                <div className="min-w-0 flex items-center gap-1.5">
+                                  <span className="font-mono text-[11px] text-slate-500 shrink-0">
+                                    {paper.code}
+                                  </span>
+                                  <span className="font-medium text-slate-800 truncate">
+                                    {paper.name || 'Subject'}
                                   </span>
                                 </div>
-                              );
-                            })}
+                                <span
+                                  className={`shrink-0 px-2 py-0.5 rounded font-mono text-xs font-bold ${
+                                    paper.isBacklog
+                                      ? 'bg-rose-600 text-white'
+                                      : 'bg-[#EBF7F0] text-[#009A65]'
+                                  }`}
+                                >
+                                  {paper.grade}
+                                  {paper.recheck === 1 ? '*' : ''}
+                                </span>
+                              </div>
+                            ))}
                           </div>
                         ) : (
-                          /* Default Space-Saving Badge Pill Clusters */
-                          <div className="flex flex-wrap gap-1.5 pt-0.5">
-                            {allPapers.map((paper, pIdx) => {
-                              const isFail = paper.isBacklog;
-                              return (
-                                <div
-                                  key={`m-p-badge-${pIdx}`}
-                                  title={
-                                    paper.name
-                                      ? `${paper.code}: ${paper.name} (Grade: ${paper.grade})`
-                                      : `${paper.code} (${paper.grade})`
-                                  }
-                                  className={`inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-lg border text-[11px] font-mono transition-colors shadow-2xs ${
-                                    isFail
-                                      ? 'bg-rose-50 border-rose-300 text-rose-950 font-semibold ring-1 ring-rose-200'
-                                      : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-800'
+                          <div className="flex flex-wrap gap-1.5">
+                            {allPapers.map((paper, pIdx) => (
+                              <div
+                                key={`m-p-badge-${pIdx}`}
+                                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] font-mono ${
+                                  paper.isBacklog
+                                    ? 'bg-rose-50 border-rose-200 text-rose-800 font-semibold'
+                                    : 'bg-[#FAFBFD] border-slate-200/80 text-slate-700'
+                                }`}
+                              >
+                                <span>{paper.code}</span>
+                                <span
+                                  className={`font-bold ${
+                                    paper.isBacklog ? 'text-rose-600' : 'text-[#009A65]'
                                   }`}
                                 >
-                                  <span className="font-semibold text-slate-900">{paper.code}</span>
-                                  <span
-                                    className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
-                                      isFail
-                                        ? 'bg-rose-600 text-white shadow-2xs'
-                                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                    }`}
-                                  >
-                                    {paper.grade}
-                                    {paper.recheck === 1 && (
-                                      <span
-                                        className="text-red-500 font-bold ml-0.2"
-                                        title="Grade updated via official rechecking"
-                                      >
-                                        *
-                                      </span>
-                                    )}
-                                  </span>
-                                </div>
-                              );
-                            })}
+                                  {paper.grade}
+                                  {paper.recheck === 1 ? '*' : ''}
+                                </span>
+                              </div>
+                            ))}
                           </div>
                         )}
                       </div>
                     )}
 
-                    {/* Mobile Action Button */}
                     {st.status !== 'NOT_FOUND' && (
                       <button
                         type="button"
                         onClick={() => onViewStudentMarks(st.rollNo, st.semId, session)}
-                        className="mt-3 w-full h-11 min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                        className="mt-3 w-full h-11 min-h-[44px] bg-[#00B074] hover:bg-[#009A65] text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-colors"
                       >
                         <Eye className="w-4 h-4" />
                         <span>View Marksheet</span>
@@ -1751,14 +1663,15 @@ export const BulkResultChecker: React.FC<BulkResultCheckerProps> = ({
                     Class / College Academic Evaluation Summary
                   </p>
                   <p className="text-[10px] text-slate-600 mt-0.5">
-                    Total Evaluated: {results.length} | Cleared: {passedRecords.length} | Backlogs: {backlogRecords.length} | Mean SGPA: {averageSgpa}
+                    Total Evaluated: {results.length} | Cleared: {passedRecords.length} | Backlogs:{' '}
+                    {backlogRecords.length} | Mean SGPA: {averageSgpa}
                   </p>
                   <p className="text-[9px] text-slate-500 mt-1">
                     Computer Generated Record • University Results Gateway
                   </p>
                 </div>
                 <div className="text-right">
-                  <div className="h-10"></div>
+                  <div className="h-10" />
                   <p className="font-bold uppercase tracking-wider text-slate-900 border-t border-slate-800 pt-1">
                     Head of Department / Examination Cell
                   </p>

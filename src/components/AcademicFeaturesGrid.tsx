@@ -6,11 +6,7 @@ import {
   Share2,
   Zap,
   Users,
-  Sparkles,
-  BookOpen,
   ArrowRight,
-  ShieldCheck,
-  CheckCircle2
 } from 'lucide-react';
 import { SgpaSimulatorSection } from './SgpaSimulatorSection';
 
@@ -29,82 +25,82 @@ export const AcademicFeaturesGrid: React.FC<AcademicFeaturesGridProps> = ({
     {
       title: 'Multi-Session Auto Scan',
       icon: Layers,
-      color: 'text-emerald-700 bg-emerald-50 border-emerald-200/70',
+      iconStyle: 'bg-[#EBF7F0] text-[#009A65] border-[#00B074]/15',
       desc: 'No need to repeatedly pick semester dropdowns. The portal automatically scans all published Odd/Even sessions for your registration number in one query.',
     },
     {
       title: 'Vector PDF Marksheet',
       icon: Download,
-      color: 'text-teal-700 bg-teal-50 border-teal-200/70',
+      iconStyle: 'bg-[#00B074] text-white border-[#00B074]',
       desc: 'Export clean, professional provisional marks cards with complete subject names, credit breakdowns, SGPA, and print-ready vector typography.',
     },
     {
-      title: 'Red Backlog & Asterisk Alert',
+      title: 'Backlog & Asterisk Alert',
       icon: AlertCircle,
-      color: 'text-rose-700 bg-rose-50 border-rose-200/70',
-      desc: 'Failed/backlog subjects with grade F are immediately highlighted in bold red font, and officially rechecked subjects carry clear asterisk (*) notations.',
+      iconStyle: 'bg-rose-50 text-rose-600 border-rose-200/80',
+      desc: 'Failed/backlog subjects with grade F are immediately highlighted in red, and officially rechecked subjects carry clear asterisk (*) notations.',
     },
     {
-      title: '1-Click Result URL Sharing',
+      title: '1-Click Result Sharing',
       icon: Share2,
-      color: 'text-blue-700 bg-blue-50 border-blue-200/70',
-      desc: 'Send unique direct links to college WhatsApp study groups. Friends can open the link to instantly view provisional grades without typing roll numbers.',
+      iconStyle: 'bg-[#EBF7F0] text-[#009A65] border-[#00B074]/15',
+      desc: 'Send direct result links or formatted PNG result cards to parents and friends without exposing personal details if you prefer privacy.',
       action: onOpenShare ? { label: 'Share Link', fn: onOpenShare } : undefined,
     },
     {
       title: 'Real-Time Gateway Proxy',
       icon: Zap,
-      color: 'text-amber-700 bg-amber-50 border-amber-200/70',
-      desc: 'Direct multi-threaded connection to results.bput.ac.in proxy engines with built-in retry mechanisms and seamless failover to minimize downtime.',
+      iconStyle: 'bg-slate-100 text-slate-800 border-slate-200/80',
+      desc: 'Direct multi-threaded connection to results.bput.ac.in proxy engines with built-in retry mechanisms and failover to minimize downtime.',
     },
     {
-      title: 'Bulk Class & Range Analysis',
+      title: 'Bulk & Friend Comparison',
       icon: Users,
-      color: 'text-indigo-700 bg-indigo-50 border-indigo-200/70',
-      desc: 'Evaluate sequential roll numbers (e.g. 001 to 060) or comma lists with automated pass/fail distribution, branch SGPA ranking, and CSV export.',
+      iconStyle: 'bg-slate-900 text-white border-slate-900',
+      desc: 'Evaluate whole batches by range or compare up to 8 friends side-by-side in a synchronized subject matrix and SGPA leaderboard.',
     },
   ];
 
   return (
-    <section className="space-y-8 no-print my-10" aria-label="Portal Capabilities">
+    <section className="space-y-8 no-print my-12 select-none" aria-label="Portal Capabilities">
       {/* Section Header */}
-      <div className="text-center max-w-2xl mx-auto flex flex-col items-center">
-        <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 text-xs font-bold px-3.5 py-1.5 rounded-full border border-emerald-200/70 mb-3 shadow-xs select-none">
-          <Sparkles className="w-3.5 h-3.5 text-emerald-600" /> Academic Tools &amp; Features
-        </span>
-        <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 select-none">
+      <div className="text-center max-w-2xl mx-auto">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#009A65] mb-2">
+          Academic Tools &amp; Features
+        </p>
+        <h2 className="text-2xl sm:text-4xl font-cabinet font-extrabold tracking-tight text-slate-900">
           Everything You Need For BPUT Results
         </h2>
-        <p className="text-slate-600 mt-2 text-xs sm:text-sm font-medium leading-relaxed">
-          Engineered for BPUT engineering students across Bhubaneswar, Rourkela, and Odisha to check semester marks fast, reliably, and without downtime.
+        <p className="text-slate-500 mt-2.5 text-sm sm:text-base font-medium leading-relaxed">
+          Engineered for BPUT engineering students across Odisha to check semester marks fast, reliably, and cleanly.
         </p>
       </div>
 
-      {/* Grid of 6 Modern Cards (JugaadBro Style) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      {/* Grid of 6 Clean Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {FEATURES.map((feat, idx) => {
           const Icon = feat.icon;
           return (
             <div
               key={idx}
-              className="relative bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between"
+              className="relative bg-white border border-slate-200/80 shadow-[0_12px_36px_-15px_rgba(0,0,0,0.06)] rounded-2xl p-6 hover:-translate-y-0.5 hover:border-slate-300/90 transition-all flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-3 mb-4">
                   <span
-                    className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 shadow-xs ${feat.color}`}
+                    className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${feat.iconStyle}`}
                   >
-                    <Icon className="w-5 h-5 stroke-[2.2]" />
+                    <Icon className="w-5 h-5" />
                   </span>
-                  <span className="text-xs font-mono font-bold text-slate-400">
+                  <span className="text-xs font-mono tabular-nums font-semibold text-slate-400">
                     0{idx + 1}
                   </span>
                 </div>
 
-                <h3 className="font-bold text-base sm:text-lg text-slate-900 mb-2 leading-snug">
+                <h3 className="font-cabinet font-extrabold text-base sm:text-lg text-slate-900 mb-2 leading-snug">
                   {feat.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 font-normal leading-relaxed">
                   {feat.desc}
                 </p>
               </div>
@@ -114,7 +110,7 @@ export const AcademicFeaturesGrid: React.FC<AcademicFeaturesGridProps> = ({
                   <button
                     type="button"
                     onClick={feat.action.fn}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#009A65] hover:text-[#00B074] transition-colors cursor-pointer"
                   >
                     <span>{feat.action.label}</span>
                     <ArrowRight className="w-3.5 h-3.5" />

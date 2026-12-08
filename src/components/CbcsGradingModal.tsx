@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Award, Calculator, BookOpen, AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import { X, Award, Calculator, BookOpen, AlertCircle, Info } from 'lucide-react';
 
 interface CbcsGradingModalProps {
   isOpen: boolean;
@@ -52,24 +52,27 @@ export const CbcsGradingModal: React.FC<CbcsGradingModalProps> = ({ isOpen, onCl
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/40 backdrop-blur-sm select-none animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 backdrop-blur-sm select-none animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-cbcs-title"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200/80 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-900 space-y-6"
+        className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200/80 shadow-[0_24px_70px_-15px_rgba(0,0,0,0.2)] rounded-3xl p-6 sm:p-8 text-slate-900 space-y-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200/60 flex items-center justify-center shadow-xs shrink-0">
-              <Award className="w-5 h-5 text-emerald-700 stroke-[2.2]" />
+            <span className="w-10 h-10 rounded-xl bg-[#EBF7F0] border border-[#00B074]/15 flex items-center justify-center shrink-0 text-[#009A65]">
+              <Award className="w-5 h-5" />
             </span>
             <div>
-              <h3 id="modal-cbcs-title" className="font-heading font-extrabold text-lg sm:text-xl text-slate-900 leading-tight">
+              <h3
+                id="modal-cbcs-title"
+                className="font-cabinet font-extrabold text-lg sm:text-xl text-slate-900 leading-tight"
+              >
                 BPUT CBCS 10-Point Absolute Scale
               </h3>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
@@ -81,7 +84,7 @@ export const CbcsGradingModal: React.FC<CbcsGradingModalProps> = ({ isOpen, onCl
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
@@ -90,57 +93,57 @@ export const CbcsGradingModal: React.FC<CbcsGradingModalProps> = ({ isOpen, onCl
 
         {/* CBCS Grade Matrix Table */}
         <div className="space-y-3">
-          <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-            <BookOpen className="w-4 h-4 text-emerald-600" />
+          <h4 className="font-cabinet font-extrabold text-xs uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <BookOpen className="w-4 h-4 text-[#009A65]" />
             Grade Point Classification Matrix
           </h4>
 
-          <div className="overflow-x-auto border border-slate-200/80 rounded-2xl bg-white shadow-xs">
+          <div className="overflow-x-auto border border-slate-200/80 rounded-2xl bg-white">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50/90 border-b border-slate-200/80 font-bold uppercase text-[11px] tracking-wider text-slate-700">
-                  <th className="py-3 px-3.5 border-r border-slate-100">Grade</th>
-                  <th className="py-3 px-3.5 border-r border-slate-100">Point</th>
-                  <th className="py-3 px-3.5 border-r border-slate-100">Marks Range</th>
-                  <th className="py-3 px-3.5 border-r border-slate-100">Qualitative Description</th>
-                  <th className="py-3 px-3.5">Status</th>
+                <tr className="bg-[#FAFBFD] border-b border-slate-200/80 font-bold uppercase text-[11px] tracking-wider text-slate-500">
+                  <th className="py-3 px-4">Grade</th>
+                  <th className="py-3 px-4">Point</th>
+                  <th className="py-3 px-4">Marks Range</th>
+                  <th className="py-3 px-4">Qualitative Description</th>
+                  <th className="py-3 px-4">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-medium">
+              <tbody className="divide-y divide-slate-100">
                 {CBCS_SCALE.map((item) => (
                   <tr
                     key={item.grade}
                     className={`hover:bg-slate-50/70 transition-colors ${
-                      item.isBacklog ? 'bg-rose-50/40' : ''
+                      item.isBacklog ? 'bg-rose-50/40' : 'bg-white'
                     }`}
                   >
-                    <td className="py-2.5 px-3.5 font-mono font-bold text-sm border-r border-slate-100">
+                    <td className="py-2.5 px-4 font-mono tabular-nums font-bold text-sm">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-lg border font-bold ${
+                        className={`inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-lg font-bold ${
                           item.isBacklog
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            ? 'bg-rose-100 text-rose-700'
+                            : 'bg-[#EBF7F0] text-[#009A65]'
                         }`}
                       >
                         {item.grade}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3.5 font-mono font-bold border-r border-slate-100">
+                    <td className="py-2.5 px-4 font-mono tabular-nums font-bold text-slate-900">
                       {item.point}
                     </td>
-                    <td className="py-2.5 px-3.5 text-slate-600 border-r border-slate-100">
+                    <td className="py-2.5 px-4 font-mono tabular-nums text-slate-600 font-medium">
                       {item.marks}
                     </td>
-                    <td className="py-2.5 px-3.5 font-semibold text-slate-800 border-r border-slate-100">
+                    <td className="py-2.5 px-4 font-semibold text-slate-900">
                       {item.desc}
                     </td>
-                    <td className="py-2.5 px-3.5">
+                    <td className="py-2.5 px-4">
                       {item.isBacklog ? (
-                        <span className="text-[10px] font-bold uppercase text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                          Backlog Subject
+                        <span className="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-lg">
+                          Backlog
                         </span>
                       ) : (
-                        <span className="text-[10px] font-semibold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <span className="text-[11px] font-semibold text-[#009A65] bg-[#EBF7F0] px-2.5 py-0.5 rounded-lg">
                           Passed
                         </span>
                       )}
@@ -154,41 +157,41 @@ export const CbcsGradingModal: React.FC<CbcsGradingModalProps> = ({ isOpen, onCl
 
         {/* Backlog & Asterisk (*) Legend Notice */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-4 shadow-xs">
+          <div className="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-1.5">
               <AlertCircle className="w-4 h-4 text-rose-600" />
-              <h5 className="font-heading font-bold text-xs uppercase text-rose-900">
+              <h5 className="font-cabinet font-extrabold text-xs uppercase text-rose-900 tracking-wider">
                 Backlog Subject Rule
               </h5>
             </div>
             <p className="text-xs text-rose-800 leading-relaxed font-medium">
-              A student securing an <strong>'F' Grade</strong> (or 'M' / 'S') fails the subject and must reappear in the subsequent Odd or Even semester back examination.
+              A student securing an <strong>&apos;F&apos; Grade</strong> (or &apos;M&apos; / &apos;S&apos;) fails the subject and must reappear in the subsequent Odd or Even semester back examination.
             </p>
           </div>
 
-          <div className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 shadow-xs">
+          <div className="bg-[#FAFBFD] border border-slate-200/80 rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-1.5">
-              <Info className="w-4 h-4 text-amber-700" />
-              <h5 className="font-heading font-bold text-xs uppercase text-amber-900">
+              <Info className="w-4 h-4 text-[#009A65]" />
+              <h5 className="font-cabinet font-extrabold text-xs uppercase text-slate-900 tracking-wider">
                 Asterisk (*) Recheck Notation
               </h5>
             </div>
-            <p className="text-xs text-amber-800 leading-relaxed font-medium">
+            <p className="text-xs text-slate-600 leading-relaxed font-medium">
               An asterisk (<strong>*</strong>) attached to a grade indicates that the subject score has been officially upgraded or verified following an administrative rechecking process.
             </p>
           </div>
         </div>
 
         {/* Interactive SGPA Simulator */}
-        <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-200/60 pb-2.5">
-            <h5 className="font-heading font-bold text-xs sm:text-sm uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-              <Calculator className="w-4 h-4 text-emerald-600" />
+        <div className="bg-[#FAFBFD] border border-slate-200/80 rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
+            <h5 className="font-cabinet font-extrabold text-xs sm:text-sm text-slate-900 flex items-center gap-2">
+              <Calculator className="w-4 h-4 text-[#009A65]" />
               Interactive SGPA Calculator
             </h5>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-600">Simulated SGPA:</span>
-              <span className="font-mono font-extrabold text-base sm:text-lg bg-emerald-50 text-emerald-800 px-3 py-0.5 rounded-xl border border-emerald-200 shadow-xs">
+              <span className="text-xs font-medium text-slate-500">Simulated SGPA:</span>
+              <span className="font-mono tabular-nums font-bold text-base sm:text-lg bg-[#EBF7F0] text-[#009A65] px-3 py-0.5 rounded-lg">
                 {calculatedSgpa}
               </span>
             </div>
@@ -198,27 +201,27 @@ export const CbcsGradingModal: React.FC<CbcsGradingModalProps> = ({ isOpen, onCl
             {calcSubjects.map((sub, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white border border-slate-200/60 text-xs shadow-xs"
+                className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white border border-slate-200/70 text-xs"
               >
-                <span className="font-bold text-slate-800 min-w-0 truncate">{sub.name}</span>
+                <span className="font-semibold text-slate-900 min-w-0 truncate">{sub.name}</span>
                 <div className="flex items-center gap-3 shrink-0">
-                  <div className="flex items-center gap-1">
-                    <span className="text-[10px] text-slate-500 font-semibold">Credits:</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-slate-500 font-semibold uppercase">Cr:</span>
                     <input
                       type="number"
                       min={1}
                       max={6}
                       value={sub.credit}
                       onChange={(e) => handleCreditChange(idx, Number(e.target.value))}
-                      className="w-12 h-7 bg-slate-50 border border-slate-200 rounded-lg font-mono font-bold text-center text-xs"
+                      className="w-12 h-7 bg-[#FAFBFD] border border-slate-200 rounded-lg font-mono tabular-nums font-semibold text-center text-xs text-slate-900 focus:outline-none focus:border-[#00B074]"
                     />
                   </div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-[10px] text-slate-500 font-semibold">Grade:</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-slate-500 font-semibold uppercase">Grade:</span>
                     <select
                       value={sub.gradePoint}
                       onChange={(e) => handleGradeChange(idx, Number(e.target.value))}
-                      className="h-7 bg-slate-50 border border-slate-200 rounded-lg font-bold text-xs px-2 cursor-pointer"
+                      className="h-7 bg-[#FAFBFD] border border-slate-200 rounded-lg font-mono tabular-nums font-semibold text-xs px-2 text-slate-900 cursor-pointer focus:outline-none focus:border-[#00B074]"
                     >
                       <option value={10}>O (10)</option>
                       <option value={9}>E (9)</option>
@@ -234,17 +237,18 @@ export const CbcsGradingModal: React.FC<CbcsGradingModalProps> = ({ isOpen, onCl
             ))}
           </div>
 
-          <div className="text-[11px] text-slate-600 bg-white p-3 rounded-xl border border-slate-200/60 font-mono">
-            <strong>Formula:</strong> SGPA = Σ (Credit × Grade Point) / Σ (Total Credits) = {totalPoints} / {totalCredits} = {calculatedSgpa}
+          <div className="text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-200/80 font-mono tabular-nums">
+            <strong className="text-slate-900 font-sans">Formula:</strong> SGPA = Σ (Credit × Grade Point) / Σ (Total Credits) = {totalPoints} / {totalCredits} ={' '}
+            <span className="text-[#009A65] font-bold">{calculatedSgpa}</span>
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="flex justify-end pt-2">
+        <div className="flex justify-end pt-1">
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold rounded-xl shadow-xs hover:shadow-sm cursor-pointer transition-all"
+            className="px-6 py-2.5 bg-[#00B074] hover:bg-[#009A65] text-white text-xs font-bold rounded-xl shadow-[0_4px_14px_0_rgba(0,176,116,0.25)] cursor-pointer transition-all"
           >
             Close Reference
           </button>

@@ -256,6 +256,7 @@ export interface BputApiResponse<T> {
 }
 
 export const BPUT_SESSIONS: string[] = [
+  "Odd-(2026-27)",
   "Supplementary 2025-26",
   "Even-(2025-26)",
   "Odd-(2025-26)",

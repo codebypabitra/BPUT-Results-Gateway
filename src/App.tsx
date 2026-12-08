@@ -20,14 +20,15 @@ import {
   classifyBacklogGrade,
 } from './types/bput';
 import { generateStudentMarksheetPdf } from './services/pdfGenerator';
-import { Share2, Check, Copy, Sparkles, User, Users, AlertCircle, School, BookOpen } from 'lucide-react';
-import { ResultModeTabs } from './components/ResultModeTabs';
+import { Check, AlertCircle, X } from 'lucide-react';
+import { ResultModeTabs, ResultViewMode } from './components/ResultModeTabs';
+import { StudentCompareView } from './components/StudentCompareView';
 import { CbcsGradingModal } from './components/CbcsGradingModal';
 import { AcademicFeaturesGrid } from './components/AcademicFeaturesGrid';
 import { StudentFaqAccordion } from './components/StudentFaqAccordion';
 
 export default function App() {
-  const [activeMode, setActiveMode] = useState<'single' | 'bulk'>('single');
+  const [activeMode, setActiveMode] = useState<ResultViewMode>('single');
   const [isGradingModalOpen, setIsGradingModalOpen] = useState<boolean>(false);
   const [session, setSession] = useState<string>('Even-(2025-26)');
   const [rollNo, setRollNo] = useState<string>('');
@@ -61,6 +62,17 @@ export default function App() {
     start: '',
     end: '',
     rolls: '',
+    session: '',
+    autoStart: false,
+  });
+
+  // Compare parameters received from URL query (supports 2 to 8 students)
+  const [compareParams, setCompareParams] = useState<{
+    rolls: string[];
+    session: string;
+    autoStart: boolean;
+  }>({
+    rolls: [],
     session: '',
     autoStart: false,
   });
@@ -176,6 +188,23 @@ export default function App() {
     window.history.replaceState(null, '', window.location.pathname);
   };
 
+  // Synchronize browser address bar in Compare mode
+  const updateCompareUrl = (compareRolls: string[], targetSession?: string) => {
+    const p = new URLSearchParams();
+    p.set('mode', 'compare');
+    const cleanRolls = compareRolls
+      .map((r) => r.trim().replace(/\D/g, ''))
+      .filter((r) => r.length === 10)
+      .slice(0, 8);
+    if (cleanRolls.length > 0) {
+      p.set('rolls', cleanRolls.join(','));
+    }
+    if (targetSession && targetSession !== 'default_option') {
+      p.set('session', targetSession);
+    }
+    window.history.replaceState(null, '', `?${p.toString()}`);
+  };
+
   // URL Parameter Hydration on App Mount
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -185,8 +214,31 @@ export default function App() {
     const start = params.get('start');
     const end = params.get('end');
     const rolls = params.get('rolls');
+    const r1 = (params.get('r1') || '').trim().replace(/\D/g, '').slice(0, 10);
+    const r2 = (params.get('r2') || '').trim().replace(/\D/g, '').slice(0, 10);
 
-    if (mode === 'bulk' || start || end || rolls) {
+    const parsedCompareRolls =
+      mode === 'compare' && rolls
+        ? rolls
+            .split(',')
+            .map((r) => r.trim().replace(/\D/g, '').slice(0, 10))
+            .filter((r) => r.length === 10)
+            .slice(0, 8)
+        : r1 && r2
+        ? [r1, r2]
+        : [];
+
+    if (mode === 'compare' || parsedCompareRolls.length >= 2) {
+      setActiveMode('compare');
+      if (sess && sess !== 'default_option') {
+        setSession(sess);
+      }
+      setCompareParams({
+        rolls: parsedCompareRolls,
+        session: sess || '',
+        autoStart: parsedCompareRolls.length >= 2,
+      });
+    } else if (mode === 'bulk' || start || end || rolls) {
       setActiveMode('bulk');
       if (sess && sess !== 'default_option') {
         setSession(sess);
@@ -205,7 +257,6 @@ export default function App() {
         setRollNo(clean);
         const searchSession = sess && sess !== 'default_option' ? sess : 'Even-(2025-26)';
         setSession(searchSession);
-        // Automatically fetch and display result immediately!
         executeSearch(clean, searchSession);
       }
     }
@@ -230,7 +281,6 @@ export default function App() {
     const activeQuerySession = targetSession !== undefined ? targetSession : session;
     if (targetSession) setSession(activeQuerySession);
 
-    // Keep address bar URL synchronized
     updateSingleUrl(clean, activeQuerySession);
 
     setIsLoading(true);
@@ -240,8 +290,6 @@ export default function App() {
     setAllSessionsList([]);
 
     try {
-      // Query all published academic sessions for this registration number simultaneously
-      // Passing preferredSession ensures the currently selected session is prioritized and checked first
       const preferred = session && session !== 'default_option' ? session : undefined;
       let res;
       try {
@@ -258,7 +306,6 @@ export default function App() {
       if (res && res.allPublished && res.allPublished.length > 0) {
         setAllSessionsList(res.allPublished);
 
-        // Build unified list of all published semesters across sessions
         const combinedResults: BputResultListItem[] = [];
         res.allPublished.forEach((publishedSession) => {
           publishedSession.items.forEach((item) => {
@@ -270,7 +317,6 @@ export default function App() {
         });
         setResultsList(combinedResults);
 
-        // Priority session selection: if user specifically selected a session, use it; else latest
         let targetSessionItem: { session: string; item: BputResultListItem; marks?: BputMarksData } | null = null;
 
         if (session && session !== 'default_option') {
@@ -309,14 +355,10 @@ export default function App() {
           );
         }
       } else {
-        // Resilient Direct Query Fallback: If all-session scan failed or returned empty,
-        // directly query the selected session (or default active session)
         const fallbackSession = session && session !== 'default_option' ? session : 'Even-(2025-26)';
-        
-        // Concurrently attempt student details and result list
         const [response, detailsRes] = await Promise.allSettled([
           getStudentResultsList(clean, fallbackSession),
-          getStudentDetails(clean)
+          getStudentDetails(clean),
         ]);
 
         if (detailsRes.status === 'fulfilled' && detailsRes.value?.data) {
@@ -334,7 +376,6 @@ export default function App() {
             first.semester
           );
         } else {
-          // If still no record on that session, try one more common active session before giving up
           const backupSession = fallbackSession === 'Even-(2025-26)' ? 'Odd-(2025-26)' : 'Even-(2025-26)';
           try {
             const backupResp = await getStudentResultsList(clean, backupSession);
@@ -415,7 +456,7 @@ export default function App() {
     : 'Semester Examination Result Summary';
 
   return (
-    <div className="min-h-full flex flex-col font-sans text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-900 bg-[#FAFBFD] ambient-glow">
+    <div className="min-h-screen flex flex-col font-sans text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900 bg-[#FAFBFD]">
       {/* Top Scrolling Marquee Announcement Banner */}
       <MarqueeBanner
         onShareClick={handleTopShareClick}
@@ -425,7 +466,7 @@ export default function App() {
       {/* Official Print Header */}
       <div className="hidden print-only text-center border-b-2 border-slate-800 pb-4 mb-4">
         <div className="flex items-center justify-center gap-2 mb-1">
-          <div className="w-8 h-8 rounded-lg bg-blue-50 border border-slate-300 flex items-center justify-center text-blue-800">
+          <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-slate-300 flex items-center justify-center text-emerald-800">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -439,7 +480,7 @@ export default function App() {
             Educational Grade Statement
           </span>
         </div>
-        <h1 className="text-lg font-black uppercase tracking-wider text-black">
+        <h1 className="text-lg font-black uppercase tracking-wider text-slate-900">
           BIJU PATNAIK UNIVERSITY OF TECHNOLOGY, ROURKELA, ODISHA
         </h1>
         <h2 className="text-xs font-bold uppercase text-slate-700 tracking-wide mt-0.5">
@@ -459,134 +500,198 @@ export default function App() {
         </div>
       </div>
 
-      {/* Main Content Container with 5% left-right margin/padding */}
+      {/* Main Content Container */}
       <main
-        className="grow w-full max-w-full px-[5%] mx-0 pt-4 pb-10 space-y-6"
+        className="grow w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-6 pb-14 space-y-6"
         data-purpose="main-result-container"
       >
-        {/* Title Header Banner with Official University Logo & JugaadBro Aesthetic */}
-        <div className="pb-3 flex flex-col items-center justify-center text-center gap-3 no-print pt-2">
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80 shadow-xs select-none">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            BPUT Student Examination Gateway
-          </span>
+        {/* Unified Outer Gateway Container */}
+        <section
+          className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06)] p-4 sm:p-7 lg:p-9 space-y-6 animate-fade-slide-up"
+          aria-label="BPUT Examination Results Gateway"
+        >
+          {/* Clean Editorial Hero Header */}
+          <header className="pt-1 pb-2 flex flex-col items-center justify-center text-center gap-3 no-print">
+            <div className="p-2.5 bg-[#FAFBFD] border border-slate-200/80 rounded-2xl shadow-xs transition-transform duration-300 hover:-translate-y-0.5">
+              <img
+                src="/bput_logo.png"
+                alt="BPUT Official University Logo"
+                className="w-12 h-12 sm:w-16 sm:h-16 object-contain"
+              />
+            </div>
 
-          <div className="p-1 my-1">
-            <img
-              src="/bput_logo.png"
-              alt="BPUT Official University Logo"
-              className="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-md"
-            />
-          </div>
+            <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.1em] text-[#009A65]">
+              BPUT Student Examination Gateway · Provisional Records
+            </p>
 
-          <h1 className="font-heading font-extrabold text-3xl sm:text-5xl text-slate-900 tracking-tight text-center select-none leading-tight">
-            Check BPUT Examination <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">Results &amp; Marksheets</span>
-          </h1>
+            <h1 className="font-cabinet font-extrabold text-2xl sm:text-4xl lg:text-5xl text-slate-900 tracking-tight leading-[1.1] max-w-3xl [text-wrap:balance]">
+              Check BPUT Examination{' '}
+              <span className="text-[#00B074]">Results &amp; Marksheets</span>
+            </h1>
 
-          <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-xl text-center leading-relaxed">
-            High-speed provisional examination records, multi-session auto-scan, verified CBCS grades, and vector PDF marksheet download.
-          </p>
-        </div>
+            <p className="text-xs sm:text-base text-slate-500 max-w-xl leading-relaxed font-medium">
+              Instant semester grades, friend comparisons, PNG cards, and PDF marksheets.
+            </p>
+          </header>
 
-        {/* Upgraded Result Mode Tab Switcher */}
-        <ResultModeTabs
-          activeMode={activeMode}
-          onModeChange={(mode) => {
-            setActiveMode(mode);
-            if (mode === 'single') {
-              if (rollNo && rollNo.length === 10) {
-                updateSingleUrl(rollNo, selectedSessionName || session);
+          {/* Result Mode Tab Switcher */}
+          <ResultModeTabs
+            activeMode={activeMode}
+            onModeChange={(mode) => {
+              setActiveMode(mode);
+              if (mode === 'single') {
+                if (rollNo && rollNo.length === 10) {
+                  updateSingleUrl(rollNo, selectedSessionName || session);
+                } else {
+                  window.history.replaceState(null, '', window.location.pathname);
+                }
+              } else if (mode === 'bulk') {
+                const p = new URLSearchParams();
+                p.set('mode', 'bulk');
+                if (session && session !== 'default_option') {
+                  p.set('session', session);
+                }
+                window.history.replaceState(null, '', `?${p.toString()}`);
               } else {
-                window.history.replaceState(null, '', window.location.pathname);
+                const initList =
+                  compareParams.rolls.length > 0
+                    ? compareParams.rolls
+                    : rollNo && rollNo.length === 10
+                    ? [rollNo]
+                    : [];
+                updateCompareUrl(initList, session);
               }
-            } else {
-              const p = new URLSearchParams();
-              p.set('mode', 'bulk');
-              if (session && session !== 'default_option') {
-                p.set('session', session);
-              }
-              window.history.replaceState(null, '', `?${p.toString()}`);
-            }
-          }}
-        />
+            }}
+          />
 
-        {/* Error / Alert banner */}
-        {errorMessage && (
-          <div className="bg-rose-50 border border-rose-200/80 text-rose-900 rounded-2xl p-4 sm:p-5 flex items-start gap-3 shadow-xs no-print">
-            <div className="w-5 h-5 text-rose-600 shrink-0 mt-0.5">
-              <AlertCircle className="w-5 h-5" />
+          {/* Error / Alert banner */}
+          {errorMessage && (
+            <div className="bg-rose-50 border border-rose-200/90 text-rose-950 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 shadow-2xs no-print animate-fade-slide-up">
+              <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertCircle className="w-5 h-5" />
+              </div>
+              <div className="flex-1 text-sm min-w-0">
+                <h4 className="font-cabinet font-bold text-base text-rose-950 mb-0.5">
+                  Result Query Notice
+                </h4>
+                <p className="leading-relaxed text-rose-800 text-xs sm:text-sm">
+                  {errorMessage}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMessage(null);
+                    if (activeMode === 'single' && rollNo) {
+                      handleSearch();
+                    }
+                  }}
+                  className="bg-[#00B074] hover:bg-[#009A65] text-white rounded-xl text-xs font-semibold px-3.5 py-2 cursor-pointer transition-colors shadow-xs whitespace-nowrap"
+                >
+                  Retry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setErrorMessage(null)}
+                  aria-label="Close notice"
+                  className="bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 rounded-xl p-2 cursor-pointer transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-            <div className="flex-1 text-xs">
-              <h4 className="font-bold text-sm text-rose-950 mb-0.5">Result Query Notice</h4>
-              <p className="leading-relaxed text-rose-800 font-medium">{errorMessage}</p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={() => {
-                  setErrorMessage(null);
-                  if (activeMode === 'single' && rollNo) {
-                    handleSearch();
-                  }
+          )}
+
+          {/* Animated Mode Panel */}
+          <div key={activeMode} className="animate-tab-enter">
+            {activeMode === 'single' && (
+              <SearchForm
+                session={session}
+                setSession={setSession}
+                rollNo={rollNo}
+                setRollNo={setRollNo}
+                onSearch={handleSearch}
+                onReset={handleReset}
+                isLoading={isLoading}
+                onOpenGradingModal={() => setIsGradingModalOpen(true)}
+              />
+            )}
+
+            {activeMode === 'bulk' && (
+              <BulkResultChecker
+                session={session}
+                setSession={setSession}
+                initialStart={bulkParams.start}
+                initialEnd={bulkParams.end}
+                initialRolls={bulkParams.rolls}
+                initialSession={bulkParams.session}
+                autoStart={bulkParams.autoStart}
+                onShareBulk={handleCustomShare}
+                onViewStudentMarks={(roll, semId, sess) => {
+                  setModalStudent({ rollNo: roll, semId, session: sess });
                 }}
-                className="bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold px-3 py-1 cursor-pointer transition-colors shadow-xs"
-              >
-                Retry
-              </button>
-              <button
-                onClick={() => setErrorMessage(null)}
-                className="text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-bold px-2.5 py-1 cursor-pointer transition-colors"
-              >
-                ✕ Close
-              </button>
-            </div>
-          </div>
-        )}
+              />
+            )}
 
-        {/* View Mode 1: Single Student Result */}
+            {activeMode === 'compare' && (
+              <StudentCompareView
+                defaultSession={session}
+                prefillRollA={rollNo}
+                initialRolls={compareParams.rolls}
+                initialSession={compareParams.session}
+                autoStart={compareParams.autoStart}
+                onShareCompare={handleCustomShare}
+                onSyncUrl={(syncedRolls, sess) => {
+                  setCompareParams({
+                    rolls: syncedRolls,
+                    session: sess || session,
+                    autoStart: false,
+                  });
+                  updateCompareUrl(syncedRolls, sess || session);
+                }}
+              />
+            )}
+          </div>
+        </section>
+
+        {/* Single Student Result Output (Below Gateway Container) */}
         {activeMode === 'single' && (
           <>
-            <SearchForm
-              session={session}
-              setSession={setSession}
-              rollNo={rollNo}
-              setRollNo={setRollNo}
-              onSearch={handleSearch}
-              onReset={handleReset}
-              isLoading={isLoading}
-              onOpenGradingModal={() => setIsGradingModalOpen(true)}
-            />
-
             {/* Multi-Session Found Summary Banner */}
             {allSessionsList.length > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 no-print">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+              <section className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06)] p-5 sm:p-6 no-print animate-fade-slide-up">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-200/70">
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                      <span>All Published Academic Sessions ({allSessionsList.length} Sessions Found)</span>
+                    <h3 className="text-base sm:text-lg font-cabinet font-extrabold text-slate-900">
+                      Published Academic Sessions ({allSessionsList.length} Found)
                     </h3>
-                    <p className="text-xs text-slate-500 font-medium mt-0.5">
-                      Select any academic session below to view that semester&apos;s provisional marksheet and statement of grades
+                    <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                      Select any academic session below to view that semester&apos;s provisional marksheet
                     </p>
                   </div>
-                  <span className="text-xs font-mono font-semibold bg-slate-50 text-slate-700 border border-slate-200/80 px-3 py-1 rounded-xl self-start sm:self-auto">
-                    Reg No: {rollNo}
-                  </span>
+                  <div className="text-xs font-mono tabular-nums text-slate-600 self-start sm:self-auto">
+                    Reg No: <strong className="text-slate-900">{rollNo}</strong>
+                  </div>
                 </div>
 
                 {/* Session selector tabs */}
-                <div className="flex items-center gap-2.5 overflow-x-auto pb-1.5 scrollbar-thin">
+                <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
                   {allSessionsList.map((pub, sIdx) => {
                     const isSelected = selectedSessionName === pub.session;
                     const semName = pub.items[0]?.semester || `Sem ${pub.items[0]?.semId}`;
                     const rawSgpa = pub.marks?.sgpadetails?.sgpa;
-                    const sgpa = rawSgpa !== undefined && rawSgpa !== null && rawSgpa !== ''
-                      ? (typeof rawSgpa === 'number' ? rawSgpa.toFixed(2) : String(rawSgpa))
-                      : null;
-                    const failCount = pub.marks?.grades?.filter((g) => {
-                      const c = classifyBacklogGrade(g.grade, g.subjectTP);
-                      return c.isBacklog;
-                    }).length || 0;
+                    const sgpa =
+                      rawSgpa !== undefined && rawSgpa !== null && rawSgpa !== ''
+                        ? typeof rawSgpa === 'number'
+                          ? rawSgpa.toFixed(2)
+                          : String(rawSgpa)
+                        : null;
+                    const failCount =
+                      pub.marks?.grades?.filter((g) => {
+                        const c = classifyBacklogGrade(g.grade, g.subjectTP);
+                        return c.isBacklog;
+                      }).length || 0;
 
                     return (
                       <button
@@ -611,44 +716,47 @@ export default function App() {
                             }
                           }
                         }}
-                        className={`shrink-0 px-4 py-2.5 rounded-xl border text-xs text-left transition-all cursor-pointer ${
+                        className={`shrink-0 px-4 py-3 rounded-2xl border text-xs text-left transition-all cursor-pointer active:scale-[0.98] ${
                           isSelected
-                            ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-600 shadow-sm'
-                            : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200/80'
+                            ? 'bg-[#00B074] text-white border-[#00B074] shadow-sm shadow-[#00B074]/25'
+                            : 'bg-slate-50/70 hover:bg-[#EBF7F0]/60 text-slate-900 border-slate-200/80 hover:border-emerald-200'
                         }`}
                       >
-                        <div className="font-bold flex items-center justify-between gap-2.5">
+                        <div className="font-semibold flex items-center justify-between gap-3">
                           <span>{pub.session}</span>
                           {sgpa && (
                             <span
-                              className={`text-[10px] font-mono px-2 py-0.5 rounded-md font-semibold border ${
+                              className={`text-[11px] font-mono tabular-nums px-2 py-0.5 rounded-lg font-semibold ${
                                 isSelected
-                                  ? 'bg-emerald-700/60 text-white border-emerald-400/40'
-                                  : 'bg-white text-slate-700 border-slate-200'
+                                  ? 'bg-white/20 text-white'
+                                  : 'bg-white text-slate-800 border border-slate-200/80'
                               }`}
                             >
-                              SGPA: {sgpa}
+                              {sgpa} SGPA
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-2 mt-1.5 text-[11px]">
-                          <span className={isSelected ? 'text-emerald-100' : 'text-slate-500'}>
+                          <span className={isSelected ? 'text-emerald-50' : 'text-slate-500'}>
                             {semName}
                           </span>
+                          <span aria-hidden="true" className={isSelected ? 'text-emerald-200' : 'text-slate-300'}>
+                            ·
+                          </span>
                           {failCount > 0 ? (
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                              isSelected
-                                ? 'bg-rose-500/20 text-rose-200 border border-rose-300/40'
-                                : 'bg-rose-50 text-rose-700 border border-rose-200'
-                            }`}>
+                            <span
+                              className={`font-semibold ${
+                                isSelected ? 'text-rose-100' : 'text-rose-600'
+                              }`}
+                            >
                               {failCount} Backlog
                             </span>
                           ) : (
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                              isSelected
-                                ? 'bg-emerald-500/20 text-emerald-100 border border-emerald-300/40'
-                                : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            }`}>
+                            <span
+                              className={`font-semibold ${
+                                isSelected ? 'text-white' : 'text-emerald-700'
+                              }`}
+                            >
                               All Clear
                             </span>
                           )}
@@ -657,76 +765,65 @@ export default function App() {
                     );
                   })}
                 </div>
-              </div>
+              </section>
             )}
 
             {/* Loading Spinner for Semester Switch */}
             {isFetchingSem && (
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center shadow-xs no-print">
-                <div className="inline-block w-8 h-8 border-3 border-slate-200 border-t-emerald-600 rounded-full animate-spin mb-3" />
-                <p className="text-sm font-bold text-slate-900">
+              <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8 text-center no-print animate-fade-slide-up">
+                <div className="inline-block w-8 h-8 border-2 border-slate-200 border-t-[#00B074] rounded-full animate-spin mb-3" />
+                <p className="text-sm font-semibold text-slate-900">
                   Retrieving semester marks &amp; grades from BPUT servers...
                 </p>
-                <p className="text-xs text-slate-500 font-medium mt-1">Connecting to results.bput.ac.in</p>
+                <p className="text-xs text-slate-500 mt-1">Connecting to results.bput.ac.in</p>
               </div>
             )}
 
-            {/* Published Results List (only shown if not in allSessionsList mode or to see details) */}
+            {/* Published Results List */}
             {resultsList.length > 0 && allSessionsList.length === 0 && (
-              <ResultListTable
-                resultsList={resultsList}
-                onSelectSem={(roll, semId, sess) => {
-                  const item = resultsList.find((r) => r.semId === semId);
-                  loadSemesterDetails(roll, semId, sess, item?.semester);
-                }}
-                selectedSemId={selectedSemId}
-                isFetchingDetails={isFetchingSem}
-              />
+              <div className="animate-fade-slide-up">
+                <ResultListTable
+                  resultsList={resultsList}
+                  onSelectSem={(roll, semId, sess) => {
+                    const item = resultsList.find((r) => r.semId === semId);
+                    loadSemesterDetails(roll, semId, sess, item?.semester);
+                  }}
+                  selectedSemId={selectedSemId}
+                  isFetchingDetails={isFetchingSem}
+                />
+              </div>
             )}
 
             {/* Student Details Card */}
             {studentDetails && (
-              <StudentDetailsCard
-                student={studentDetails}
-                semesterName={selectedSemName}
-                examSession={selectedSessionName}
-                onShare={handleShareSingleResult}
-              />
+              <div className="animate-fade-slide-up">
+                <StudentDetailsCard
+                  student={studentDetails}
+                  semesterName={selectedSemName}
+                  examSession={selectedSessionName}
+                  onShare={handleShareSingleResult}
+                />
+              </div>
             )}
 
             {/* Marks & Grades Table with Summary Metrics & Action Bar */}
             {marksData && (
-              <MarksTable
-                marksData={marksData}
-                examTitle={examTitle}
-                student={studentDetails}
-                examSession={selectedSessionName || session}
-                semesterName={selectedSemName || selectedSemId}
-                onPrint={handlePrint}
-                onShare={handleShareSingleResult}
-              />
+              <div className="animate-fade-slide-up">
+                <MarksTable
+                  marksData={marksData}
+                  examTitle={examTitle}
+                  student={studentDetails}
+                  examSession={selectedSessionName || session}
+                  semesterName={selectedSemName || selectedSemId}
+                  onPrint={handlePrint}
+                  onShare={handleShareSingleResult}
+                />
+              </div>
             )}
           </>
         )}
 
-        {/* View Mode 2: Bulk Class / College Results */}
-        {activeMode === 'bulk' && (
-          <BulkResultChecker
-            session={session}
-            setSession={setSession}
-            initialStart={bulkParams.start}
-            initialEnd={bulkParams.end}
-            initialRolls={bulkParams.rolls}
-            initialSession={bulkParams.session}
-            autoStart={bulkParams.autoStart}
-            onShareBulk={handleCustomShare}
-            onViewStudentMarks={(roll, semId, sess) => {
-              setModalStudent({ rollNo: roll, semId, session: sess });
-            }}
-          />
-        )}
-
-        {/* Academic Features Grid */}
+        {/* Academic Features Grid + SGPA Simulator */}
         <AcademicFeaturesGrid
           onOpenGradingModal={() => setIsGradingModalOpen(true)}
           onOpenShare={handleTopShareClick}
@@ -758,17 +855,17 @@ export default function App() {
       {/* Global Toast Notification */}
       {toast && (
         <div
-          className="fixed bottom-5 right-5 z-50 bg-slate-900/95 backdrop-blur-md text-white px-4 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-800 max-w-sm sm:max-w-md animate-in fade-in slide-in-from-bottom-2 duration-200 no-print"
+          className="fixed bottom-5 right-5 z-50 bg-white text-slate-900 px-4 py-3.5 rounded-2xl flex items-center gap-3 border border-slate-200 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.16)] max-w-sm sm:max-w-md animate-fade-slide-up no-print"
           role="status"
           aria-live="polite"
         >
-          <div className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <Check className="w-4 h-4 stroke-[3]" />
+          <div className="w-8 h-8 rounded-xl bg-[#EBF7F0] text-[#009A65] border border-emerald-200/80 flex items-center justify-center shrink-0">
+            <Check className="w-4 h-4 stroke-[2.5]" />
           </div>
           <div className="flex-1 text-xs min-w-0">
-            <p className="font-bold text-white text-xs">{toast.title}</p>
+            <p className="font-semibold text-slate-900 text-xs">{toast.title}</p>
             {toast.description && (
-              <p className="text-slate-300 font-medium text-[11px] mt-0.5 leading-snug line-clamp-2">
+              <p className="text-slate-500 text-[11px] mt-0.5 leading-snug line-clamp-2">
                 {toast.description}
               </p>
             )}
@@ -776,9 +873,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg text-xs font-bold px-2 py-1 cursor-pointer transition-colors"
+            aria-label="Dismiss notification"
+            className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg p-1.5 cursor-pointer transition-colors"
           >
-            ✕
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}

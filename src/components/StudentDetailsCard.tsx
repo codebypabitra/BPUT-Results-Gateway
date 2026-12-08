@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { BputStudentDetails } from '../types/bput';
-import { Share2, Check, Copy, UserCheck, ShieldCheck, MessageCircle } from 'lucide-react';
+import { Share2, Check, Copy, UserCheck } from 'lucide-react';
 
 interface StudentDetailsCardProps {
   student: BputStudentDetails;
@@ -23,142 +23,103 @@ export const StudentDetailsCard: React.FC<StudentDetailsCardProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleWhatsAppShare = () => {
-    const currentUrl = window.location.href;
-    const shareText = `🎓 *BPUT Provisional Result Record*\n*Student:* ${student.studentName}\n*Reg No:* ${student.rollNo}\n*Institute:* ${student.collegeName}\n*Branch:* ${student.branchName}\n${semesterName ? `*Semester:* ${semesterName}\n` : ''}${examSession ? `*Session:* ${examSession}\n` : ''}🔗 *Check Marksheet Online:*\n${currentUrl}`;
-    const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
-    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-  };
-
   return (
     <section
-      className="bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md transition-all overflow-hidden"
+      className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06)] overflow-hidden select-none"
       data-purpose="student-bio-card"
       id="grade-details"
     >
-      <div className="border-b border-slate-100 bg-slate-50/70 px-5 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/60 flex items-center justify-center text-emerald-700 shadow-xs">
-            <UserCheck className="w-4 h-4 stroke-[2.2]" />
+      <div className="border-b border-slate-100 bg-[#FAFBFD] px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#EBF7F0] border border-[#00B074]/15 flex items-center justify-center text-[#009A65]">
+            <UserCheck className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">
+            <h3 className="text-base sm:text-lg font-cabinet font-extrabold text-slate-900 tracking-tight leading-tight">
               Student Academic Profile
             </h3>
-            <p className="text-[11px] font-medium text-slate-500">Official University Provisional Record</p>
+            <p className="text-xs font-medium text-slate-500">
+              Official BPUT University Provisional Record
+            </p>
           </div>
         </div>
-
-        <div className="flex items-center gap-2 no-print">
-          {/* WhatsApp Direct Share Button */}
-          <button
-            type="button"
-            onClick={handleWhatsAppShare}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#25D366]/10 hover:bg-[#25D366]/20 text-[#128C7E] border border-[#25D366]/30 rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer"
-            title="Share verified result directly to WhatsApp study groups"
-          >
-            <MessageCircle className="w-3.5 h-3.5 fill-[#25D366] text-[#25D366]" />
-            <span className="hidden sm:inline">WhatsApp</span>
-          </button>
-
+        <div className="flex items-center gap-2">
           {onShare && (
             <button
               type="button"
               onClick={onShare}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 hover:border-emerald-200 rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
-              title="Share unique link to this student result"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#00B074] hover:bg-[#009A65] text-white rounded-xl text-xs font-bold shadow-[0_4px_14px_0_rgba(0,176,116,0.25)] transition-all cursor-pointer"
             >
-              <Share2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Share Link</span>
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Share Result</span>
             </button>
           )}
-
-          <span className="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-xs select-none">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Verified Record
-          </span>
         </div>
       </div>
 
-      <div className="p-5 sm:p-7">
-        <div className="space-y-4 w-full">
-          {/* Registration No */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 border-b border-slate-100 pb-3.5 items-center gap-2">
-            <span className="sm:col-span-3 text-xs font-bold uppercase text-slate-500 tracking-wider">
-              Registration No.
+      <div className="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* Registration Number */}
+        <div className="bg-[#FAFBFD] border border-slate-200/70 rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+              Registration Number
             </span>
-            <div className="sm:col-span-9 flex items-center gap-2.5">
-              <span className="font-mono font-bold text-lg text-emerald-700 tracking-wider bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200/70 shadow-xs">
-                {student.rollNo}
-              </span>
-              <button
-                type="button"
-                onClick={copyRegNo}
-                className="text-slate-500 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 rounded-lg p-1.5 shadow-xs no-print transition-all cursor-pointer"
-                title="Copy Registration Number"
-              >
-                {copied ? (
-                  <span className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" /> Copied!
-                  </span>
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Student Name */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 border-b border-slate-100 pb-3.5 gap-2 items-center">
-            <span className="sm:col-span-3 text-xs font-bold uppercase text-slate-500 tracking-wider">
-              Student Name
-            </span>
-            <span className="sm:col-span-9 font-extrabold text-base sm:text-lg text-slate-900 tracking-wide uppercase">
-              {student.studentName}
+            <span className="font-mono tabular-nums font-semibold text-base sm:text-lg text-slate-900 block mt-0.5 truncate">
+              {student.rollNo}
             </span>
           </div>
+          <button
+            type="button"
+            onClick={copyRegNo}
+            className="p-2 bg-white hover:bg-[#EBF7F0] text-slate-600 hover:text-[#009A65] border border-slate-200 rounded-xl transition-colors cursor-pointer shrink-0"
+            title="Copy Registration Number"
+          >
+            {copied ? (
+              <Check className="w-4 h-4 text-[#00B074]" />
+            ) : (
+              <Copy className="w-4 h-4" />
+            )}
+          </button>
+        </div>
 
-          {/* College / Institute */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 border-b border-slate-100 pb-3.5 gap-2 items-center">
-            <span className="sm:col-span-3 text-xs font-bold uppercase text-slate-500 tracking-wider">
-              College / Institute
-            </span>
-            <span className="sm:col-span-9 font-semibold text-sm sm:text-base text-slate-800">
-              {student.collegeName}
-            </span>
-          </div>
+        {/* Student Name */}
+        <div className="bg-[#FAFBFD] border border-slate-200/70 rounded-2xl p-4">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+            Candidate Name
+          </span>
+          <span className="font-cabinet font-extrabold text-sm sm:text-base text-slate-900 truncate block mt-0.5">
+            {student.studentName || 'N/A'}
+          </span>
+        </div>
 
-          {/* Branch / Degree */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 border-b border-slate-100 pb-3.5 gap-2 items-center">
-            <span className="sm:col-span-3 text-xs font-bold uppercase text-slate-500 tracking-wider">
-              Branch / Degree
-            </span>
-            <span className="sm:col-span-9 font-bold text-sm sm:text-base text-slate-900 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-              <span>{student.branchName}</span>
-            </span>
-          </div>
+        {/* Course / Branch */}
+        <div className="bg-[#FAFBFD] border border-slate-200/70 rounded-2xl p-4">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+            Branch &amp; Course
+          </span>
+          <span className="font-semibold text-xs sm:text-sm text-slate-800 truncate block mt-1">
+            {student.branchName || student.courseName || 'N/A'}
+          </span>
+        </div>
 
-          {/* Session / Semester Info */}
-          {(semesterName || examSession) && (
-            <div className="grid grid-cols-1 sm:grid-cols-12 pt-1 gap-2 items-center">
-              <span className="sm:col-span-3 text-xs font-bold uppercase text-slate-500 tracking-wider">
-                Exam Evaluation
-              </span>
-              <div className="sm:col-span-9 flex flex-wrap items-center gap-2 text-xs">
-                {semesterName && (
-                  <span className="font-semibold bg-slate-100 text-slate-800 px-3 py-1 rounded-full border border-slate-200">
-                    {semesterName}
-                  </span>
-                )}
-                {examSession && (
-                  <span className="font-semibold bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full border border-emerald-200">
-                    Session: {examSession}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
+        {/* College / Institute */}
+        <div className="bg-[#FAFBFD] border border-slate-200/70 rounded-2xl p-4 md:col-span-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+            College / Institute
+          </span>
+          <span className="font-semibold text-xs sm:text-sm text-slate-800 block mt-1 leading-snug">
+            {student.collegeName || 'N/A'}
+          </span>
+        </div>
+
+        {/* Examination Session */}
+        <div className="bg-[#FAFCFB] border border-[#00B074]/20 rounded-2xl p-4">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+            Semester &amp; Session
+          </span>
+          <span className="font-mono tabular-nums font-semibold text-xs sm:text-sm text-[#009A65] block mt-1">
+            {semesterName || 'Semester'} · {examSession || 'Current Session'}
+          </span>
         </div>
       </div>
     </section>
