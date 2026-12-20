@@ -11,7 +11,6 @@ import {
 
 interface MarqueeBannerProps {
   onShareClick?: () => void;
-  onOpenGradingModal?: () => void;
 }
 
 export const MarqueeBanner: React.FC<MarqueeBannerProps> = () => {
@@ -44,7 +43,7 @@ export const MarqueeBanner: React.FC<MarqueeBannerProps> = () => {
     {
       id: 'gateway-fast',
       icon: <ShieldCheck className="w-3.5 h-3.5 text-[#009A65] shrink-0" />,
-      text: 'Direct gateway sync with PNG result card export and vector PDF marksheet download',
+      text: 'Direct gateway sync with PNG result card export and PDF marksheet download',
     },
   ];
 

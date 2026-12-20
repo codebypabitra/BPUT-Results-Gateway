@@ -6,8 +6,6 @@
   --font-cabinet: "Cabinet Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-playpen: "Playpen Sans", cursive, sans-serif;
   --font-gochi: "Gochi Hand", cursive, sans-serif;
-  --font-share: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-momo: "Cabinet Grotesk", -apple-system, sans-serif;
 }
 
 html {
@@ -41,14 +39,6 @@ h1, h2, h3, h4, h5, h6 {
 
 .font-gochi {
   font-family: "Gochi Hand", cursive, sans-serif !important;
-}
-
-.font-momo {
-  font-family: "Cabinet Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-}
-
-.font-share {
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 /* Smooth easing across interactive controls */

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BPUT_SESSIONS } from '../types/bput';
-import { Search, RotateCcw, Calendar, Hash, Loader2, X, History, BookOpen } from 'lucide-react';
+import { Search, RotateCcw, Calendar, Hash, Loader2, X, History } from 'lucide-react';
 
 interface SearchFormProps {
   session: string;
@@ -11,7 +11,6 @@ interface SearchFormProps {
   onReset: () => void;
   isLoading: boolean;
   disabled?: boolean;
-  onOpenGradingModal?: () => void;
 }
 
 export const SearchForm: React.FC<SearchFormProps> = ({
@@ -23,7 +22,6 @@ export const SearchForm: React.FC<SearchFormProps> = ({
   onReset,
   isLoading,
   disabled = false,
-  onOpenGradingModal,
 }) => {
   const [recentRolls, setRecentRolls] = useState<string[]>([]);
 
@@ -88,17 +86,6 @@ export const SearchForm: React.FC<SearchFormProps> = ({
           </div>
         </div>
 
-        {onOpenGradingModal && (
-          <button
-            type="button"
-            onClick={onOpenGradingModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-[#FAFCFB] hover:border-emerald-300 text-slate-700 hover:text-[#009A65] text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shadow-2xs active:scale-[0.98]"
-            title="Open BPUT CBCS Grading Scheme Reference"
-          >
-            <BookOpen className="w-4 h-4 text-[#00B074]" />
-            <span>Grading Rules</span>
-          </button>
-        )}
       </div>
 
       <form className="space-y-4" onSubmit={handleSubmit}>
@@ -211,7 +198,7 @@ export const SearchForm: React.FC<SearchFormProps> = ({
                 key={r}
                 type="button"
                 onClick={() => handleRecentClick(r)}
-                className={`font-mono tabular-nums text-xs font-medium px-2.5 py-1 rounded-lg border transition-all cursor-pointer active:scale-[0.97] ${
+                className={`font-mono tabular-nums text-xs font-medium px-3 py-2 sm:py-1.5 min-h-[36px] sm:min-h-0 rounded-lg border transition-all cursor-pointer active:scale-[0.97] ${
                   rollNo === r
                     ? 'bg-[#EBF7F0] text-[#009A65] border-emerald-300 font-semibold'
                     : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
@@ -224,7 +211,7 @@ export const SearchForm: React.FC<SearchFormProps> = ({
             <button
               type="button"
               onClick={handleClearHistory}
-              className="text-xs font-medium text-slate-400 hover:text-rose-600 hover:underline cursor-pointer ml-1"
+              className="text-xs font-medium text-slate-400 hover:text-rose-600 hover:underline cursor-pointer px-1.5 py-2 sm:py-1"
               title="Clear recent searches"
             >
               Clear

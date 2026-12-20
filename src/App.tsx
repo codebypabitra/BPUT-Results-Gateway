@@ -20,16 +20,19 @@ import {
   classifyBacklogGrade,
 } from './types/bput';
 import { generateStudentMarksheetPdf } from './services/pdfGenerator';
-import { Check, AlertCircle, X } from 'lucide-react';
+import { Check, AlertCircle, X, RefreshCw } from 'lucide-react';
 import { ResultModeTabs, ResultViewMode } from './components/ResultModeTabs';
 import { StudentCompareView } from './components/StudentCompareView';
-import { CbcsGradingModal } from './components/CbcsGradingModal';
 import { AcademicFeaturesGrid } from './components/AcademicFeaturesGrid';
-import { StudentFaqAccordion } from './components/StudentFaqAccordion';
+import { AcademicInsightsPanel } from './components/AcademicInsightsPanel';
+import {
+  getCachedStudentSessions,
+  saveCachedStudentSessions,
+  formatCacheAge,
+} from './services/resultCache';
 
 export default function App() {
   const [activeMode, setActiveMode] = useState<ResultViewMode>('single');
-  const [isGradingModalOpen, setIsGradingModalOpen] = useState<boolean>(false);
   const [session, setSession] = useState<string>('Even-(2025-26)');
   const [rollNo, setRollNo] = useState<string>('');
 
@@ -50,6 +53,7 @@ export default function App() {
 
   const [studentDetails, setStudentDetails] = useState<BputStudentDetails | null>(null);
   const [marksData, setMarksData] = useState<BputMarksData | null>(null);
+  const [cacheInfo, setCacheInfo] = useState<{ cachedAt: number; fromCache: boolean } | null>(null);
 
   // Bulk parameters received from URL query
   const [bulkParams, setBulkParams] = useState<{
@@ -184,6 +188,7 @@ export default function App() {
     setSelectedSemName('');
     setStudentDetails(null);
     setMarksData(null);
+    setCacheInfo(null);
     setErrorMessage(null);
     window.history.replaceState(null, '', window.location.pathname);
   };
@@ -268,7 +273,11 @@ export default function App() {
     executeSearch(customRoll);
   };
 
-  const executeSearch = async (targetRoll?: string, targetSession?: string) => {
+  const executeSearch = async (
+    targetRoll?: string,
+    targetSession?: string,
+    bypassCache = false
+  ) => {
     setErrorMessage(null);
 
     const clean = (targetRoll !== undefined ? targetRoll : rollNo).trim().replace(/\D/g, '');
@@ -283,14 +292,87 @@ export default function App() {
 
     updateSingleUrl(clean, activeQuerySession);
 
+    const applyPublishedSessions = (
+      published: Array<{ session: string; items: BputResultListItem[]; marks?: BputMarksData }>,
+      details: BputStudentDetails | null,
+      preferredSess?: string
+    ) => {
+      if (details) setStudentDetails(details);
+      setAllSessionsList(published);
+
+      const combinedResults: BputResultListItem[] = [];
+      published.forEach((publishedSession) => {
+        publishedSession.items.forEach((item) => {
+          combinedResults.push({
+            ...item,
+            examSession: publishedSession.session,
+          });
+        });
+      });
+      setResultsList(combinedResults);
+
+      let targetSessionItem: { session: string; item: BputResultListItem; marks?: BputMarksData } | null = null;
+      const matchKey = preferredSess && preferredSess !== 'default_option' ? preferredSess : undefined;
+      if (matchKey) {
+        const matchSession = published.find((s) => s.session === matchKey);
+        if (matchSession && matchSession.items.length > 0) {
+          targetSessionItem = {
+            session: matchSession.session,
+            item: matchSession.items[0],
+            marks: matchSession.marks,
+          };
+        }
+      }
+
+      if (!targetSessionItem) {
+        const latest = published[0];
+        targetSessionItem = {
+          session: latest.session,
+          item: latest.items[0],
+          marks: latest.marks,
+        };
+        if (latest.session) setSession(latest.session);
+      }
+
+      setSelectedSemId(targetSessionItem.item.semId);
+      setSelectedSessionName(targetSessionItem.session);
+      setSelectedSemName(targetSessionItem.item.semester || `Sem ${targetSessionItem.item.semId}`);
+      return targetSessionItem;
+    };
+
+    // Instant reopen from localStorage cache when available
+    if (!bypassCache) {
+      const cached = getCachedStudentSessions(clean);
+      if (cached && cached.allPublished.length > 0) {
+        const picked = applyPublishedSessions(
+          cached.allPublished,
+          cached.studentDetails,
+          activeQuerySession
+        );
+        setCacheInfo({ cachedAt: cached.cachedAt, fromCache: true });
+        if (picked.marks) {
+          setMarksData(picked.marks);
+        } else {
+          await loadSemesterDetails(
+            clean,
+            picked.item.semId,
+            picked.session,
+            picked.item.semester
+          );
+        }
+        return;
+      }
+    }
+
     setIsLoading(true);
     setResultsList([]);
     setStudentDetails(null);
     setMarksData(null);
     setAllSessionsList([]);
+    setCacheInfo(null);
 
     try {
-      const preferred = session && session !== 'default_option' ? session : undefined;
+      const preferred = activeQuerySession && activeQuerySession !== 'default_option' ? activeQuerySession : undefined;
       let res;
       try {
         res = await getStudentAllSessions(clean, preferred);
@@ -304,45 +386,20 @@ export default function App() {
       }
 
       if (res && res.allPublished && res.allPublished.length > 0) {
-        setAllSessionsList(res.allPublished);
-
-        const combinedResults: BputResultListItem[] = [];
-        res.allPublished.forEach((publishedSession) => {
-          publishedSession.items.forEach((item) => {
-            combinedResults.push({
-              ...item,
-              examSession: publishedSession.session,
-            });
-          });
-        });
-        setResultsList(combinedResults);
-
-        let targetSessionItem: { session: string; item: BputResultListItem; marks?: BputMarksData } | null = null;
-
-        if (session && session !== 'default_option') {
-          const matchSession = res.allPublished.find((s) => s.session === session);
-          if (matchSession && matchSession.items.length > 0) {
-            targetSessionItem = {
-              session: matchSession.session,
-              item: matchSession.items[0],
-              marks: matchSession.marks,
-            };
-          }
+        const saved = saveCachedStudentSessions(
+          clean,
+          res.studentDetails || null,
+          res.allPublished
+        );
+        if (saved) {
+          setCacheInfo({ cachedAt: saved.cachedAt, fromCache: false });
         }
 
-        if (!targetSessionItem) {
-          const latest = res.allPublished[0];
-          targetSessionItem = {
-            session: latest.session,
-            item: latest.items[0],
-            marks: latest.marks,
-          };
-          if (latest.session) setSession(latest.session);
-        }
-
-        setSelectedSemId(targetSessionItem.item.semId);
-        setSelectedSessionName(targetSessionItem.session);
-        setSelectedSemName(targetSessionItem.item.semester || `Sem ${targetSessionItem.item.semId}`);
+        const targetSessionItem = applyPublishedSessions(
+          res.allPublished,
+          res.studentDetails || null,
+          activeQuerySession
+        );
 
         if (targetSessionItem.marks) {
           setMarksData(targetSessionItem.marks);
@@ -460,7 +517,6 @@ export default function App() {
       {/* Top Scrolling Marquee Announcement Banner */}
       <MarqueeBanner
         onShareClick={handleTopShareClick}
-        onOpenGradingModal={() => setIsGradingModalOpen(true)}
       />
 
       {/* Official Print Header */}
@@ -614,7 +670,6 @@ export default function App() {
                 onSearch={handleSearch}
                 onReset={handleReset}
                 isLoading={isLoading}
-                onOpenGradingModal={() => setIsGradingModalOpen(true)}
               />
             )}
 
@@ -661,7 +716,7 @@ export default function App() {
             {/* Multi-Session Found Summary Banner */}
             {allSessionsList.length > 0 && (
               <section className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06)] p-5 sm:p-6 no-print animate-fade-slide-up">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-200/70">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-200/70">
                   <div>
                     <h3 className="text-base sm:text-lg font-cabinet font-extrabold text-slate-900">
                       Published Academic Sessions ({allSessionsList.length} Found)
@@ -670,8 +725,25 @@ export default function App() {
                       Select any academic session below to view that semester&apos;s provisional marksheet
                     </p>
                   </div>
-                  <div className="text-xs font-mono tabular-nums text-slate-600 self-start sm:self-auto">
-                    Reg No: <strong className="text-slate-900">{rollNo}</strong>
+                  <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+                    <span className="text-xs font-mono tabular-nums text-slate-600">
+                      Reg No: <strong className="text-slate-900">{rollNo}</strong>
+                    </span>
+                    {cacheInfo && (
+                      <span className="text-[11px] font-medium text-slate-500">
+                        · {cacheInfo.fromCache ? `Cached ${formatCacheAge(cacheInfo.cachedAt)}` : 'Updated just now'}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => executeSearch(rollNo, selectedSessionName || session, true)}
+                      disabled={isLoading}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl border border-slate-200 bg-white hover:bg-[#EBF7F0] hover:border-emerald-300 text-xs font-semibold text-slate-700 hover:text-[#009A65] transition-colors cursor-pointer disabled:opacity-50"
+                      title="Refresh live data from BPUT servers"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+                      <span>Refresh</span>
+                    </button>
                   </div>
                 </div>
 
@@ -768,6 +840,35 @@ export default function App() {
               </section>
             )}
 
+            {/* SGPA Trend Chart & Consolidated Backlog History */}
+            {allSessionsList.length > 0 && (
+              <AcademicInsightsPanel
+                allSessionsList={allSessionsList}
+                activeSession={selectedSessionName}
+                onSelectSession={async (sess) => {
+                  const target = allSessionsList.find((p) => p.session === sess);
+                  if (!target) return;
+                  setSelectedSessionName(target.session);
+                  updateSingleUrl(rollNo, target.session);
+                  if (target.items[0]) {
+                    const firstItem = target.items[0];
+                    setSelectedSemId(firstItem.semId);
+                    setSelectedSemName(firstItem.semester || `Sem ${firstItem.semId}`);
+                    if (target.marks) {
+                      setMarksData(target.marks);
+                    } else {
+                      await loadSemesterDetails(
+                        rollNo,
+                        firstItem.semId,
+                        target.session,
+                        firstItem.semester
+                      );
+                    }
+                  }
+                }}
+              />
+            )}
+
             {/* Loading Spinner for Semester Switch */}
             {isFetchingSem && (
               <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8 text-center no-print animate-fade-slide-up">
@@ -801,7 +902,6 @@ export default function App() {
                   student={studentDetails}
                   semesterName={selectedSemName}
                   examSession={selectedSessionName}
-                  onShare={handleShareSingleResult}
                 />
               </div>
             )}
@@ -823,24 +923,14 @@ export default function App() {
           </>
         )}
 
-        {/* Academic Features Grid + SGPA Simulator */}
+        {/* Academic Features Grid */}
         <AcademicFeaturesGrid
-          onOpenGradingModal={() => setIsGradingModalOpen(true)}
           onOpenShare={handleTopShareClick}
         />
-
-        {/* Student FAQ Accordion */}
-        <StudentFaqAccordion />
 
         {/* Legal Disclaimer Box */}
         <OfficialDisclaimer />
       </main>
-
-      {/* CBCS Grading Scheme Modal & SGPA Simulator */}
-      <CbcsGradingModal
-        isOpen={isGradingModalOpen}
-        onClose={() => setIsGradingModalOpen(false)}
-      />
 
       {/* Student Marks Modal for Bulk Table */}
       {modalStudent && (

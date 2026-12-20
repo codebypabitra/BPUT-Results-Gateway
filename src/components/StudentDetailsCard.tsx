@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
 import { BputStudentDetails } from '../types/bput';
-import { Share2, Check, Copy, UserCheck } from 'lucide-react';
+import { Check, Copy, UserCheck, Building2, GraduationCap, Hash } from 'lucide-react';
 
 interface StudentDetailsCardProps {
   student: BputStudentDetails;
   semesterName?: string;
   examSession?: string;
-  onShare?: () => void;
 }
 
 export const StudentDetailsCard: React.FC<StudentDetailsCardProps> = ({
   student,
   semesterName,
   examSession,
-  onShare,
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -25,101 +23,79 @@ export const StudentDetailsCard: React.FC<StudentDetailsCardProps> = ({
 
   return (
     <section
-      className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06)] overflow-hidden select-none"
+      className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_12px_36px_-15px_rgba(0,0,0,0.06)] overflow-hidden select-none"
       data-purpose="student-bio-card"
       id="grade-details"
     >
-      <div className="border-b border-slate-100 bg-[#FAFBFD] px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EBF7F0] border border-[#00B074]/15 flex items-center justify-center text-[#009A65]">
-            <UserCheck className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-base sm:text-lg font-cabinet font-extrabold text-slate-900 tracking-tight leading-tight">
-              Student Academic Profile
-            </h3>
-            <p className="text-xs font-medium text-slate-500">
-              Official BPUT University Provisional Record
-            </p>
-          </div>
+      {/* Compact Header Strip */}
+      <div className="bg-[#FAFBFD] border-b border-slate-100 px-4 sm:px-5 py-3 flex items-center gap-3 min-w-0">
+        <div className="w-9 h-9 rounded-xl bg-[#EBF7F0] border border-[#00B074]/15 flex items-center justify-center text-[#009A65] shrink-0">
+          <UserCheck className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
         </div>
-        <div className="flex items-center gap-2">
-          {onShare && (
-            <button
-              type="button"
-              onClick={onShare}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#00B074] hover:bg-[#009A65] text-white rounded-xl text-xs font-bold shadow-[0_4px_14px_0_rgba(0,176,116,0.25)] transition-all cursor-pointer"
-            >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Share Result</span>
-            </button>
-          )}
+        <div className="min-w-0">
+          <h3 className="text-sm sm:text-base font-cabinet font-extrabold text-slate-900 tracking-tight leading-tight truncate">
+            {student.studentName || 'Student Academic Profile'}
+          </h3>
+          <p className="text-[11px] font-medium text-slate-500 leading-tight mt-0.5 truncate">
+            Student Academic Profile · Provisional Record
+          </p>
         </div>
       </div>
 
-      <div className="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Hairline-Divided Compact Metadata Row */}
+      <div className="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-y-2.5 gap-x-4 lg:gap-0 lg:divide-x lg:divide-slate-100 items-start lg:items-center">
         {/* Registration Number */}
-        <div className="bg-[#FAFBFD] border border-slate-200/70 rounded-2xl p-4 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
-              Registration Number
-            </span>
-            <span className="font-mono tabular-nums font-semibold text-base sm:text-lg text-slate-900 block mt-0.5 truncate">
+        <div className="lg:col-span-3 lg:pr-4 min-w-0">
+          <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <Hash className="w-3 h-3 shrink-0" />
+            <span>Registration No.</span>
+          </div>
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <span className="font-mono tabular-nums font-semibold text-sm text-slate-900 truncate">
               {student.rollNo}
             </span>
+            <button
+              type="button"
+              onClick={copyRegNo}
+              className="p-1 rounded-md text-slate-400 hover:text-[#009A65] hover:bg-[#EBF7F0] transition-colors cursor-pointer shrink-0"
+              title={copied ? 'Copied!' : 'Copy Registration Number'}
+              aria-label="Copy Registration Number"
+            >
+              {copied ? (
+                <Check className="w-3.5 h-3.5 text-[#00B074]" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={copyRegNo}
-            className="p-2 bg-white hover:bg-[#EBF7F0] text-slate-600 hover:text-[#009A65] border border-slate-200 rounded-xl transition-colors cursor-pointer shrink-0"
-            title="Copy Registration Number"
+        </div>
+
+        {/* Branch & Course */}
+        <div className="lg:col-span-4 lg:px-4 min-w-0">
+          <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <GraduationCap className="w-3 h-3 shrink-0" />
+            <span>Branch &amp; Course</span>
+          </div>
+          <p
+            className="font-semibold text-xs sm:text-[13px] text-slate-800 truncate mt-0.5"
+            title={student.branchName || student.courseName || 'N/A'}
           >
-            {copied ? (
-              <Check className="w-4 h-4 text-[#00B074]" />
-            ) : (
-              <Copy className="w-4 h-4" />
-            )}
-          </button>
-        </div>
-
-        {/* Student Name */}
-        <div className="bg-[#FAFBFD] border border-slate-200/70 rounded-2xl p-4">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
-            Candidate Name
-          </span>
-          <span className="font-cabinet font-extrabold text-sm sm:text-base text-slate-900 truncate block mt-0.5">
-            {student.studentName || 'N/A'}
-          </span>
-        </div>
-
-        {/* Course / Branch */}
-        <div className="bg-[#FAFBFD] border border-slate-200/70 rounded-2xl p-4">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
-            Branch &amp; Course
-          </span>
-          <span className="font-semibold text-xs sm:text-sm text-slate-800 truncate block mt-1">
             {student.branchName || student.courseName || 'N/A'}
-          </span>
+          </p>
         </div>
 
         {/* College / Institute */}
-        <div className="bg-[#FAFBFD] border border-slate-200/70 rounded-2xl p-4 md:col-span-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
-            College / Institute
-          </span>
-          <span className="font-semibold text-xs sm:text-sm text-slate-800 block mt-1 leading-snug">
+        <div className="sm:col-span-2 lg:col-span-5 lg:pl-4 min-w-0">
+          <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <Building2 className="w-3 h-3 shrink-0" />
+            <span>College / Institute</span>
+          </div>
+          <p
+            className="font-semibold text-xs sm:text-[13px] text-slate-800 mt-0.5 leading-snug lg:truncate"
+            title={student.collegeName || 'N/A'}
+          >
             {student.collegeName || 'N/A'}
-          </span>
-        </div>
-
-        {/* Examination Session */}
-        <div className="bg-[#FAFCFB] border border-[#00B074]/20 rounded-2xl p-4">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
-            Semester &amp; Session
-          </span>
-          <span className="font-mono tabular-nums font-semibold text-xs sm:text-sm text-[#009A65] block mt-1">
-            {semesterName || 'Semester'} · {examSession || 'Current Session'}
-          </span>
+          </p>
         </div>
       </div>
     </section>

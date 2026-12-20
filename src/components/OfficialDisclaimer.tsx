@@ -1,13 +1,15 @@
 import React from 'react';
-import { AlertTriangle, ShieldCheck, GraduationCap, ExternalLink, Heart } from 'lucide-react';
+import { AlertTriangle, GraduationCap, ExternalLink, Heart } from 'lucide-react';
 
 export const OfficialDisclaimer: React.FC = () => {
   return (
     <footer
-      className="relative w-full mt-12 pt-10 pb-8 space-y-6 no-print select-none footer-bg-grid-light rounded-3xl border border-slate-200/80 px-5 sm:px-8 overflow-hidden"
+      className="relative w-full mt-12 pt-10 pb-8 space-y-6 no-print select-none bg-[#FAFBFD] rounded-3xl border border-slate-200/80 shadow-[0_12px_40px_-15px_rgba(0,0,0,0.05)] px-5 sm:px-8 overflow-hidden"
       data-purpose="disclaimer-statement"
     >
-      <div className="footer-aurora-light" aria-hidden="true" />
+      {/* Background decorative grid & aurora strictly behind content */}
+      <div className="absolute inset-0 footer-bg-grid-light pointer-events-none" aria-hidden="true" />
+      <div className="absolute inset-0 footer-aurora-light pointer-events-none" aria-hidden="true" />
 
       {/* Header block */}
       <div className="relative z-10 text-center max-w-2xl mx-auto">
@@ -24,7 +26,7 @@ export const OfficialDisclaimer: React.FC = () => {
 
       <div className="relative z-10 w-full space-y-4">
         {/* Core Disclaimer */}
-        <div className="bg-white/95 border border-slate-200/80 shadow-xs p-5 sm:p-6 rounded-2xl transition-all duration-300 hover:border-slate-300/90">
+        <div className="bg-white border border-slate-200/80 shadow-xs p-5 sm:p-6 rounded-2xl transition-all duration-300 hover:border-slate-300/90">
           <div className="flex flex-col sm:flex-row gap-4 items-center sm:items-start text-center sm:text-left">
             <div className="p-3 bg-amber-50 text-amber-700 border border-amber-200/80 rounded-xl shrink-0">
               <AlertTriangle className="w-5 h-5" />
@@ -40,39 +42,23 @@ export const OfficialDisclaimer: React.FC = () => {
           </div>
         </div>
 
-        {/* Detail Cards */}
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="bg-white/95 border border-slate-200/80 p-5 sm:p-6 rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-slate-300/90">
-            <div className="flex flex-row items-center gap-3 mb-2.5 w-full">
-              <span className="p-2 bg-[#EBF7F0] text-[#009A65] border border-[#00B074]/15 rounded-xl shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </span>
-              <h3 className="font-cabinet font-extrabold text-base text-slate-900 min-w-0 flex-1 leading-snug">
-                Provisional Data Synchronization
-              </h3>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-600 font-normal leading-relaxed">
-              Statements of marks and grade points displayed here are strictly provisional. The university retains sole statutory authority to alter, rectify clerical omissions, or adjust grades. For official transcript authentication, students must contact their respective institution examination cells.
-            </p>
+        {/* Detail Card */}
+        <div className="bg-white border border-slate-200/80 shadow-xs p-5 sm:p-6 rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-slate-300/90">
+          <div className="flex flex-row items-center gap-3 mb-2.5 w-full">
+            <span className="p-2 bg-slate-900 text-white rounded-xl shrink-0">
+              <GraduationCap className="w-5 h-5" />
+            </span>
+            <h3 className="font-cabinet font-extrabold text-base text-slate-900 min-w-0 flex-1 leading-snug">
+              Academic Evaluation Utility Only
+            </h3>
           </div>
-
-          <div className="bg-white/95 border border-slate-200/80 p-5 sm:p-6 rounded-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-slate-300/90">
-            <div className="flex flex-row items-center gap-3 mb-2.5 w-full">
-              <span className="p-2 bg-slate-900 text-white rounded-xl shrink-0">
-                <GraduationCap className="w-5 h-5" />
-              </span>
-              <h3 className="font-cabinet font-extrabold text-base text-slate-900 min-w-0 flex-1 leading-snug">
-                Academic Evaluation Utility Only
-              </h3>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-600 font-normal leading-relaxed">
-              This system does not modify database records or grant degrees. Only the physically embossed, controller-signed mark sheets delivered by affiliated institutes carry full statutory legal and educational validity.
-            </p>
-          </div>
+          <p className="text-xs sm:text-sm text-slate-600 font-normal leading-relaxed">
+            This system does not modify database records or grant degrees. Only the physically embossed, controller-signed mark sheets delivered by affiliated institutes carry full statutory legal and educational validity.
+          </p>
         </div>
 
         {/* Official links bar */}
-        <div className="text-center bg-white/95 border border-slate-200/80 p-3.5 rounded-2xl text-xs font-semibold select-none flex flex-wrap items-center justify-center gap-3 text-slate-500">
+        <div className="text-center bg-white border border-slate-200/80 p-3.5 rounded-2xl text-xs font-semibold flex flex-wrap items-center justify-center gap-3 text-slate-500">
           <span className="uppercase tracking-wider text-slate-500">
             Official University Gateways:
           </span>
@@ -97,22 +83,36 @@ export const OfficialDisclaimer: React.FC = () => {
           </a>
         </div>
 
-        {/* Made with love by GetPYQ credit bar */}
-        <div className="pt-2 flex flex-wrap items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600">
-          <span>Made with</span>
-          <Heart className="w-4 h-4 text-rose-500 fill-rose-500 inline-block transition-transform duration-300 hover:scale-125" aria-label="love" />
-          <span>by</span>
-          <a
-            href="https://getpyq.vercel.app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-cabinet font-extrabold text-slate-900 hover:text-[#009A65] transition-colors group"
-          >
-            <span>GetPYQ</span>
-            <span className="font-mono text-xs font-semibold text-[#009A65] bg-[#EBF7F0] px-2 py-0.5 rounded-lg border border-[#00B074]/15 group-hover:bg-[#00B074] group-hover:text-white transition-colors">
-              getpyq.vercel.app
-            </span>
-          </a>
+        {/* Footer Credits */}
+        <div className="pt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs sm:text-sm font-semibold text-slate-700">
+          <span className="inline-flex items-center gap-1.5">
+            <span>Made with</span>
+            <Heart
+              className="w-4 h-4 text-rose-500 fill-rose-500 inline-block shrink-0 transition-transform duration-300 hover:scale-125"
+              aria-label="love"
+            />
+            <span>by</span>
+            <a
+              href="https://getpyq.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-cabinet font-extrabold text-[#00B074] hover:text-[#009A65] underline decoration-[#00B074]/40 hover:decoration-[#009A65] underline-offset-4 transition-colors"
+            >
+              GetPYQ
+            </a>
+          </span>
+          <span className="text-slate-300 hidden sm:inline" aria-hidden="true">·</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span>Developed by</span>
+            <a
+              href="https://pabitra.runs-on.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-cabinet font-extrabold text-[#00B074] hover:text-[#009A65] underline decoration-[#00B074]/40 hover:decoration-[#009A65] underline-offset-4 transition-colors"
+            >
+              Pabitra Khandual
+            </a>
+          </span>
         </div>
       </div>
     </footer>

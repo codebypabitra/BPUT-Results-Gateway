@@ -39,9 +39,52 @@ const CBCS_GRADE_POINTS: Record<string, number> = {
   F: 0,
   'F(EX)': 0,
   'F(INT)': 0,
+  'F(INT+EX)': 0,
   M: 0,
+  MP: 0,
   S: 0,
+  ABS: 0,
 };
+
+const SIMULATOR_GRADE_OPTIONS = [
+  { value: 'O', label: 'O (10)', short: 'O' },
+  { value: 'E', label: 'E (9)', short: 'E' },
+  { value: 'A', label: 'A (8)', short: 'A' },
+  { value: 'B', label: 'B (7)', short: 'B' },
+  { value: 'C', label: 'C (6)', short: 'C' },
+  { value: 'D', label: 'D (5)', short: 'D' },
+  { value: 'P', label: 'P (4)', short: 'P' },
+  { value: 'F', label: 'F (0)', short: 'F' },
+  { value: 'F(EX)', label: 'F(EX) (0)', short: 'F(EX)' },
+  { value: 'F(INT)', label: 'F(INT) (0)', short: 'F(INT)' },
+  { value: 'F(INT+EX)', label: 'F(INT+EX) (0)', short: 'F(INT+EX)' },
+  { value: 'S', label: 'ABS (0)', short: 'ABS' },
+  { value: 'M', label: 'MP (0)', short: 'MP' },
+];
+
+function getNormalizedOriginalGrade(rawGrade: string, subjectTP?: string): string {
+  const g = String(rawGrade || '').trim().toUpperCase();
+  if (['O', 'E', 'A', 'B', 'C', 'D', 'F'].includes(g)) return g;
+  const info = classifyBacklogGrade(g, subjectTP);
+  if (info.backlogType === 'BOTH') return 'F(INT+EX)';
+  if (info.backlogType === 'INTERNAL') return 'F(INT)';
+  if (info.backlogType === 'EXTERNAL') {
+    return info.displayGrade === 'ABS (EX)' ? 'S' : 'F(EX)';
+  }
+  if (info.displayGrade === 'MP') return 'M';
+  if (info.displayGrade === 'Pending') return 'P';
+  return g || 'F';
+}
+
+function getSimulatorOptions(activeValue: string) {
+  if (SIMULATOR_GRADE_OPTIONS.some((opt) => opt.value === activeValue)) {
+    return SIMULATOR_GRADE_OPTIONS;
+  }
+  return [
+    ...SIMULATOR_GRADE_OPTIONS,
+    { value: activeValue, label: `${activeValue} (0)`, short: activeValue },
+  ];
+}
 
 export const MarksTable: React.FC<MarksTableProps> = ({
   marksData,
@@ -88,7 +131,13 @@ export const MarksTable: React.FC<MarksTableProps> = ({
 
     grades.forEach((g) => {
       const paperCode = g.subjectCODE;
-      const effectiveGrade = (simulatedGrades[paperCode] || g.grade || '').toUpperCase().trim();
+      const effectiveGrade = (
+        simulatedGrades[paperCode] !== undefined
+          ? simulatedGrades[paperCode]
+          : getNormalizedOriginalGrade(g.grade, g.subjectTP)
+      )
+        .toUpperCase()
+        .trim();
       const credits =
         typeof g.subjectCredits === 'number'
           ? g.subjectCredits
@@ -321,16 +370,11 @@ export const MarksTable: React.FC<MarksTableProps> = ({
 
       {/* Interactive Academic Benchmark Spectrum Bar */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.05)] p-5 no-print">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-[#009A65]" />
-            <h4 className="text-xs sm:text-sm font-cabinet font-extrabold text-slate-900 tracking-tight">
-              BPUT Performance Benchmark Scale
-            </h4>
-          </div>
-          <span className="text-xs font-mono tabular-nums font-semibold text-[#009A65] bg-[#EBF7F0] px-3 py-1 rounded-lg">
-            {currentSgpa.toFixed(2)} SGPA · {getDivision(currentSgpa)}
-          </span>
+        <div className="flex items-center gap-2 mb-3">
+          <Award className="w-4 h-4 text-[#009A65]" />
+          <h4 className="text-xs sm:text-sm font-cabinet font-extrabold text-slate-900 tracking-tight">
+            BPUT Performance Benchmark Scale
+          </h4>
         </div>
 
         {/* Progress Bar Spectrum */}
@@ -379,24 +423,11 @@ export const MarksTable: React.FC<MarksTableProps> = ({
               <h3 className="text-base sm:text-lg font-cabinet font-extrabold tracking-tight text-slate-900 leading-tight">
                 {examTitle || 'Semester Examination Result Summary'}
               </h3>
-              <p className="text-xs font-mono tabular-nums font-medium text-slate-500 mt-0.5">
-                {grades.length} Examination Papers Listed · {totalCredits} Total Credits
-              </p>
             </div>
           </div>
 
-          {/* Interactive Controls: PNG Result Card & What-If Simulator */}
+          {/* Interactive Controls: What-If Simulator */}
           <div className="flex flex-wrap items-center gap-2 no-print">
-            <button
-              type="button"
-              onClick={() => setIsCardModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00B074] hover:bg-[#009A65] text-white text-xs font-bold shadow-[0_2px_10px_rgba(0,176,116,0.22)] transition-colors cursor-pointer whitespace-nowrap"
-              title="Export clean shareable PNG result card for parents & WhatsApp"
-            >
-              <ImageIcon className="w-3.5 h-3.5" />
-              <span>Share Card (PNG)</span>
-            </button>
-
             <button
               type="button"
               onClick={() => {
@@ -413,7 +444,7 @@ export const MarksTable: React.FC<MarksTableProps> = ({
               title="Toggle What-If grade simulation to estimate revised SGPA"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{isSimulatorActive ? 'Exit Simulator' : 'What-If SGPA Simulator'}</span>
+              <span>{isSimulatorActive ? 'Exit Simulator' : 'What-If Recheck & Backlog Cleared'}</span>
             </button>
 
             {isSimulatorActive && Object.keys(simulatedGrades).length > 0 && (
@@ -480,7 +511,7 @@ export const MarksTable: React.FC<MarksTableProps> = ({
                 const activeGrade =
                   isSimulatorActive && simulatedGrades[item.subjectCODE] !== undefined
                     ? simulatedGrades[item.subjectCODE]
-                    : item.grade;
+                    : getNormalizedOriginalGrade(item.grade, item.subjectTP);
 
                 return (
                   <tr
@@ -513,16 +544,11 @@ export const MarksTable: React.FC<MarksTableProps> = ({
                           onChange={(e) => handleGradeChange(item.subjectCODE, e.target.value)}
                           className="h-8 px-2.5 bg-white border border-slate-200 font-mono tabular-nums font-semibold text-xs rounded-lg text-slate-900 focus:outline-none focus:border-[#00B074] cursor-pointer"
                         >
-                          <option value="O">O (10)</option>
-                          <option value="E">E (9)</option>
-                          <option value="A">A (8)</option>
-                          <option value="B">B (7)</option>
-                          <option value="C">C (6)</option>
-                          <option value="D">D (5)</option>
-                          <option value="P">P (4)</option>
-                          <option value="F">F (0)</option>
-                          <option value="F(EX)">F(EX) (0)</option>
-                          <option value="F(INT)">F(INT) (0)</option>
+                          {getSimulatorOptions(activeGrade).map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
                         </select>
                       ) : (
                         renderGradeBadge(item.grade, isRecheck, item.subjectTP)
@@ -566,7 +592,7 @@ export const MarksTable: React.FC<MarksTableProps> = ({
             const activeGrade =
               isSimulatorActive && simulatedGrades[item.subjectCODE] !== undefined
                 ? simulatedGrades[item.subjectCODE]
-                : item.grade;
+                : getNormalizedOriginalGrade(item.grade, item.subjectTP);
 
             return (
               <div
@@ -588,16 +614,13 @@ export const MarksTable: React.FC<MarksTableProps> = ({
                       <select
                         value={activeGrade}
                         onChange={(e) => handleGradeChange(item.subjectCODE, e.target.value)}
-                        className="h-7 px-2 bg-white border border-slate-200 font-mono tabular-nums font-semibold text-xs rounded-lg text-slate-900"
+                        className="h-7 px-2 bg-white border border-slate-200 font-mono tabular-nums font-semibold text-xs rounded-lg text-slate-900 focus:outline-none focus:border-[#00B074]"
                       >
-                        <option value="O">O</option>
-                        <option value="E">E</option>
-                        <option value="A">A</option>
-                        <option value="B">B</option>
-                        <option value="C">C</option>
-                        <option value="D">D</option>
-                        <option value="P">P</option>
-                        <option value="F">F</option>
+                        {getSimulatorOptions(activeGrade).map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.short}
+                          </option>
+                        ))}
                       </select>
                     ) : (
                       renderGradeBadge(item.grade, isRecheck, item.subjectTP)
@@ -726,31 +749,31 @@ export const MarksTable: React.FC<MarksTableProps> = ({
             </div>
           ) : (
             <p className="text-xs font-medium text-slate-500">
-              Export your provisional marksheet as PNG, Vector PDF, or shareable link.
+              Export your provisional marksheet as PNG, PDF, or shareable link.
             </p>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 w-full sm:w-auto">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center sm:justify-end gap-2.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setIsCardModalOpen(true)}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#EBF7F0] hover:bg-[#00B074] text-[#009A65] hover:text-white border border-[#00B074]/25 font-bold text-xs sm:text-sm rounded-xl transition-all cursor-pointer"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 bg-[#EBF7F0] hover:bg-[#00B074] text-[#009A65] hover:text-white border border-[#00B074]/25 font-bold text-xs sm:text-sm rounded-xl transition-all cursor-pointer active:scale-[0.98]"
             title="Create a clean shareable PNG result card for WhatsApp or parents"
           >
-            <ImageIcon className="w-4 h-4" />
-            <span>Result Card (PNG)</span>
+            <ImageIcon className="w-4 h-4 shrink-0" />
+            <span className="truncate">Result Card</span>
           </button>
 
           {onShare && (
             <button
               type="button"
               onClick={onShare}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm rounded-xl border border-slate-200 transition-all cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm rounded-xl border border-slate-200 transition-all cursor-pointer active:scale-[0.98]"
               title="Share unique URL for this student result"
             >
-              <Share2 className="w-4 h-4 text-slate-600" />
-              <span>Share Link</span>
+              <Share2 className="w-4 h-4 text-slate-600 shrink-0" />
+              <span className="truncate">Share Link</span>
             </button>
           )}
 
@@ -758,19 +781,19 @@ export const MarksTable: React.FC<MarksTableProps> = ({
             type="button"
             disabled={downloadStatus === 'generating'}
             onClick={() => handleGeneratePdfAndPrint(true)}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm rounded-xl transition-all cursor-pointer disabled:opacity-75"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm rounded-xl transition-all cursor-pointer disabled:opacity-75 active:scale-[0.98]"
           >
             {downloadStatus === 'generating' ? (
-              <Loader2 className="w-4 h-4 text-white animate-spin" />
+              <Loader2 className="w-4 h-4 text-white animate-spin shrink-0" />
             ) : (
-              <Printer className="w-4 h-4 text-white" />
+              <Printer className="w-4 h-4 text-white shrink-0" />
             )}
-            <span>
+            <span className="truncate">
               {downloadStatus === 'generating'
-                ? 'Generating PDF...'
+                ? 'Generating...'
                 : downloadStatus === 'downloaded'
-                ? 'PDF Generated & Printed'
-                : 'Print Result'}
+                ? 'Printed'
+                : 'Print'}
             </span>
           </button>
 
@@ -778,14 +801,14 @@ export const MarksTable: React.FC<MarksTableProps> = ({
             type="button"
             disabled={downloadStatus === 'generating'}
             onClick={() => handleGeneratePdfAndPrint(false)}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#00B074] hover:bg-[#009A65] text-white font-bold text-xs sm:text-sm rounded-xl shadow-[0_4px_14px_0_rgba(0,176,116,0.28)] transition-all cursor-pointer disabled:opacity-75"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 bg-[#00B074] hover:bg-[#009A65] text-white font-bold text-xs sm:text-sm rounded-xl shadow-[0_4px_14px_0_rgba(0,176,116,0.28)] transition-all cursor-pointer disabled:opacity-75 active:scale-[0.98]"
           >
             {downloadStatus === 'generating' ? (
-              <Loader2 className="w-4 h-4 text-white animate-spin" />
+              <Loader2 className="w-4 h-4 text-white animate-spin shrink-0" />
             ) : (
-              <Download className="w-4 h-4 text-white" />
+              <Download className="w-4 h-4 text-white shrink-0" />
             )}
-            <span>Download Vector PDF</span>
+            <span className="truncate">Download PDF</span>
           </button>
         </div>
       </div>
