@@ -33,7 +33,7 @@ import {
 
 export default function App() {
   const [activeMode, setActiveMode] = useState<ResultViewMode>('single');
-  const [session, setSession] = useState<string>('Even-(2025-26)');
+  const [session, setSession] = useState<string>('Odd-(2026-27)');
   const [rollNo, setRollNo] = useState<string>('');
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -209,6 +209,57 @@ export default function App() {
     }
     window.history.replaceState(null, '', `?${p.toString()}`);
   };
+
+  // Dynamic SEO metadata & canonical URL synchronization
+  useEffect(() => {
+    const baseCanonical = `${window.location.origin}${window.location.pathname}`;
+    const absoluteOgImage = `${window.location.origin}/og-image.jpg`;
+
+    const setMeta = (selector: string, attr: 'name' | 'property', key: string, content: string) => {
+      let el = document.querySelector<HTMLMetaElement>(selector);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = baseCanonical;
+
+    setMeta('meta[property="og:url"]', 'property', 'og:url', baseCanonical);
+    setMeta('meta[property="og:image"]', 'property', 'og:image', absoluteOgImage);
+    setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', absoluteOgImage);
+
+    let pageTitle = 'BPUT Results Portal – Live Grade Sheet & PDF Marksheet';
+    let pageDesc =
+      'Check BPUT examination results fast with SGPA trends, backlog history, friend comparisons, PNG result cards, and PDF marksheet downloads.';
+
+    if (activeMode === 'bulk') {
+      pageTitle = 'Bulk Class Results – BPUT Results Portal';
+      pageDesc =
+        'Evaluate entire BPUT batches by registration range or roll list with subject-wise pass rates, backlog summaries, and PDF report exports.';
+    } else if (activeMode === 'compare') {
+      pageTitle = 'Compare Friends Results – BPUT Results Portal';
+      pageDesc =
+        'Compare up to 8 BPUT students side-by-side in a synchronized subject grade matrix and SGPA leaderboard across published sessions.';
+    } else if (studentDetails?.studentName) {
+      pageTitle = `${studentDetails.studentName} – BPUT Results Portal`;
+    }
+
+    document.title = pageTitle;
+    setMeta('meta[name="description"]', 'name', 'description', pageDesc);
+    setMeta('meta[property="og:title"]', 'property', 'og:title', pageTitle);
+    setMeta('meta[property="og:description"]', 'property', 'og:description', pageDesc);
+    setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
+    setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', pageDesc);
+  }, [activeMode, studentDetails?.studentName]);
 
   // URL Parameter Hydration on App Mount
   useEffect(() => {
@@ -412,9 +463,19 @@ export default function App() {
           );
         }
       } else {
-        const fallbackSession = session && session !== 'default_option' ? session : 'Even-(2025-26)';
+        const fallbackSession = session && session !== 'default_option' ? session : 'Odd-(2026-27)';
+        const candidateSessions = Array.from(
+          new Set([
+            fallbackSession,
+            ...(res?.liveActiveSessions || []),
+            'Odd-(2026-27)',
+            'Even-(2025-26)',
+            'Odd-(2025-26)',
+          ])
+        );
+
         const [response, detailsRes] = await Promise.allSettled([
-          getStudentResultsList(clean, fallbackSession),
+          getStudentResultsList(clean, candidateSessions[0]),
           getStudentDetails(clean),
         ]);
 
@@ -425,15 +486,18 @@ export default function App() {
         if (response.status === 'fulfilled' && response.value.data && response.value.data.length > 0) {
           const list = response.value.data;
           setResultsList(list);
+          setSession(candidateSessions[0]);
           const first = list[0];
           await loadSemesterDetails(
             first.rollNo || clean,
             first.semId,
-            first.examSession || fallbackSession,
+            first.examSession || candidateSessions[0],
             first.semester
           );
-        } else {
-          const backupSession = fallbackSession === 'Even-(2025-26)' ? 'Odd-(2025-26)' : 'Even-(2025-26)';
+          return;
+        }
+
+        for (const backupSession of candidateSessions.slice(1)) {
           try {
             const backupResp = await getStudentResultsList(clean, backupSession);
             if (backupResp.data && backupResp.data.length > 0) {
@@ -449,11 +513,15 @@ export default function App() {
               return;
             }
           } catch {}
-
-          setErrorMessage(
-            `No published examination records found for Registration No. ${clean}. Please verify the registration number or select a different academic session.`
-          );
         }
+
+        const activeHint =
+          res?.liveActiveSessions && res.liveActiveSessions.length > 0
+            ? ` (Currently active on BPUT: ${res.liveActiveSessions.join(', ')})`
+            : '';
+        setErrorMessage(
+          `BPUT official portal (results.bput.ac.in) currently has no published result record for Registration No. ${clean}${activeHint}. Please verify the 10-digit registration number or check again once your batch result is published.`
+        );
       }
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to retrieve examination results from BPUT gateway.');

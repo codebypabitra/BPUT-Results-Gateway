@@ -172,6 +172,8 @@ export async function getStudentAllSessions(
   rollNo: string;
   studentDetails?: BputStudentDetails;
   totalSessionsFound: number;
+  liveActiveSessions?: string[];
+  checkedSessions?: string[];
   allPublished: Array<{
     session: string;
     items: BputResultListItem[];
@@ -192,6 +194,8 @@ export async function getStudentAllSessions(
     rollNo: string;
     studentDetails?: BputStudentDetails;
     totalSessionsFound: number;
+    liveActiveSessions?: string[];
+    checkedSessions?: string[];
     allPublished: Array<{
       session: string;
       items: BputResultListItem[];

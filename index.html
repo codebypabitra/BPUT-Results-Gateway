@@ -1,14 +1,167 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BPUT Results Portal - Live Grade Sheet &amp; Class Evaluation</title>
-    <meta name="description" content="High-speed provisional examination results portal for Biju Patnaik University of Technology (BPUT) with live verification, individual marksheet download, and bulk class evaluation." />
-    <meta property="og:title" content="BPUT Results Portal - Live Grade Sheet &amp; Class Evaluation" />
-    <meta property="og:description" content="High-speed provisional examination results portal for Biju Patnaik University of Technology (BPUT) with live verification, individual marksheet download, and bulk class evaluation." />
+
+    <!-- Primary SEO Meta Tags -->
+    <title>BPUT Results Portal – Live Grade Sheet &amp; PDF Marksheet</title>
+    <meta
+      name="title"
+      content="BPUT Results Portal – Live Grade Sheet &amp; PDF Marksheet"
+    />
+    <meta
+      name="description"
+      content="Check BPUT examination results fast with SGPA trends, backlog history, friend comparisons, PNG result cards, and PDF marksheet downloads."
+    />
+    <meta
+      name="keywords"
+      content="BPUT results, BPUT result check, BPUT Odisha, Biju Patnaik University of Technology results, BPUT SGPA calculator, BPUT marksheet PDF download, BPUT backlog check, BPUT bulk class result, BPUT even semester result, BPUT odd semester result, BPUT result card PNG, GetPYQ"
+    />
+    <meta name="author" content="Pabitra Khandual · GetPYQ" />
+    <meta name="application-name" content="BPUT Results Portal" />
+    <meta name="apple-mobile-web-app-title" content="BPUT Results" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="theme-color" content="#00B074" />
+    <meta name="msapplication-TileColor" content="#00B074" />
+
+    <!-- Search Engine Indexing Directives -->
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta
+      name="googlebot"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="bingbot" content="index, follow" />
+
+    <!-- OpenGraph / Facebook / WhatsApp / LinkedIn -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:site_name" content="BPUT Results Portal" />
+    <meta
+      property="og:title"
+      content="BPUT Results Portal – Live Grade Sheet &amp; PDF Marksheet"
+    />
+    <meta
+      property="og:description"
+      content="Check BPUT examination results fast with SGPA trends, backlog history, friend comparisons, PNG result cards, and PDF marksheet downloads."
+    />
+    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="675" />
+    <meta
+      property="og:image:alt"
+      content="BPUT Results Portal – Instant SGPA, PDF Marksheets &amp; Class Evaluation"
+    />
+
+    <!-- Twitter / X Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="BPUT Results Portal – Live Grade Sheet &amp; PDF Marksheet"
+    />
+    <meta
+      name="twitter:description"
+      content="Check BPUT examination results fast with SGPA trends, backlog history, friend comparisons, PNG result cards, and PDF marksheet downloads."
+    />
+    <meta name="twitter:image" content="/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="BPUT Results Portal – Instant SGPA, PDF Marksheets &amp; Class Evaluation"
+    />
+
+    <!-- Icons & Web App Manifest -->
     <link rel="icon" type="image/png" href="/bput_logo.png" />
+    <link rel="apple-touch-icon" href="/bput_logo.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Schema.org Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "BPUT Results Portal",
+            "alternateName": "BPUT Odisha Provisional Results & Marksheet Portal",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "All",
+            "inLanguage": "en-IN",
+            "isAccessibleForFree": true,
+            "description": "Check BPUT examination results fast with SGPA trends, backlog history, friend comparisons, PNG result cards, and PDF marksheet downloads.",
+            "featureList": [
+              "Multi-Semester Result Auto Check",
+              "SGPA Trend Chart Across Semesters",
+              "Consolidated Backlog History",
+              "What-If Recheck & Backlog Cleared Simulator",
+              "Bulk Class Result Checker & Subject-Wise Pass Rates",
+              "Compare up to 8 Friends Side-by-Side",
+              "Shareable PNG Result Card Export",
+              "Downloadable PDF Marksheet"
+            ],
+            "audience": {
+              "@type": "EducationalAudience",
+              "educationalRole": "student",
+              "audienceType": "BPUT Engineering Students in Odisha"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            },
+            "creator": {
+              "@type": "Person",
+              "name": "Pabitra Khandual",
+              "url": "https://pabitra.runs-on.dev"
+            },
+            "publisher": {
+              "@type": "Organization",
+              "name": "GetPYQ",
+              "url": "https://getpyq.vercel.app"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "name": "BPUT Results Portal",
+            "inLanguage": "en-IN",
+            "description": "Instant BPUT semester examination results, provisional marksheets, SGPA analysis, and friend comparisons.",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "/?regd={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "BPUT Results Portal",
+                "item": "/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Bulk Class Results",
+                "item": "/?mode=bulk"
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "name": "Compare Friends Results",
+                "item": "/?mode=compare"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
 
     <!-- Fontshare & Google Fonts for exact JugaadBro typography -->
     <link rel="preconnect" href="https://api.fontshare.com" />
@@ -19,6 +172,17 @@
   </head>
   <body class="bg-[#FAFBFD] text-slate-900 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width: 720px; margin: 40px auto; padding: 24px; font-family: system-ui, sans-serif; color: #0f172a;">
+        <h1>BPUT Results Portal – Live Grade Sheet &amp; PDF Marksheet</h1>
+        <p>
+          Check Biju Patnaik University of Technology (BPUT), Odisha examination results with multi-semester auto check,
+          SGPA trend charts, consolidated backlog history, bulk class evaluation, friend comparisons (up to 8 students),
+          shareable PNG result cards, and downloadable PDF marksheets.
+        </p>
+        <p>Please enable JavaScript to look up live examination results. Independent student utility by GetPYQ &amp; Pabitra Khandual.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

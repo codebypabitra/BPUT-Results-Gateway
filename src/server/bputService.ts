@@ -217,6 +217,52 @@ function isHtmlPage(text: string): boolean {
   return trimmed.startsWith('<!doctype') || trimmed.startsWith('<html') || trimmed.includes('<body');
 }
 
+// Safely parse JSON while treating 204 No Content and empty responses as null without throwing
+function safeParseJson<T = any>(status: number, text: string): T | null {
+  if (status === 204 || !text || !text.trim() || isHtmlPage(text)) {
+    return null;
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
+// Cached discovery of active sessions directly from results.bput.ac.in homepage
+let liveSessionsCache: { sessions: string[]; expiresAt: number } | null = null;
+const LIVE_SESSIONS_TTL_MS = 10 * 60 * 1000;
+
+async function fetchLiveBputSessions(): Promise<string[]> {
+  if (liveSessionsCache && Date.now() < liveSessionsCache.expiresAt) {
+    return liveSessionsCache.sessions;
+  }
+  try {
+    const res = await fastBputRequest(`${BPUT_BASE_URL}/`, 'GET', 5000, 1);
+    if (res.status === 200 && res.text) {
+      const discovered: string[] = [];
+      const regex = /<option[^>]*value=["']([^"']+)["'][^>]*>/gi;
+      let match: RegExpExecArray | null;
+      while ((match = regex.exec(res.text)) !== null) {
+        const val = match[1].trim();
+        if (val && val !== 'default_option' && !discovered.includes(val)) {
+          discovered.push(val);
+        }
+      }
+      if (discovered.length > 0) {
+        liveSessionsCache = {
+          sessions: discovered,
+          expiresAt: Date.now() + LIVE_SESSIONS_TTL_MS,
+        };
+        return discovered;
+      }
+    }
+  } catch {
+    // Fall back silently to static ALL_SESSIONS_LIST
+  }
+  return [];
+}
+
 // Complete student result processor with caching and graceful fallbacks
 export async function processStudentComplete(cleanRoll: string, session: string): Promise<BulkStudentResult> {
   const listUrl = `${BPUT_BASE_URL}/student-results-list?rollNo=${cleanRoll}&dob=2001-01-01&session=${encodeURIComponent(session)}`;
@@ -408,6 +454,7 @@ export async function processStudentComplete(cleanRoll: string, session: string)
 
 const ALL_SESSIONS_LIST = [
   "Odd-(2026-27)",
+  "Supplementary 2025-26",
   "Even-(2025-26)",
   "Odd-(2025-26)",
   "Supplementary 2024-25",
@@ -432,16 +479,22 @@ const ALL_SESSIONS_LIST = [
  * e.g., Roll number starting with '21' joined in 2021 -> query 2021-22 through 2025-26.
  * This avoids querying old irrelevant sessions and cuts request time by up to 70%!
  */
-function getTargetSessionsForRoll(cleanRoll: string, preferredSession?: string): string[] {
-  let filtered = [...ALL_SESSIONS_LIST];
+function getTargetSessionsForRoll(
+  cleanRoll: string,
+  preferredSession?: string,
+  liveSessions: string[] = []
+): string[] {
+  const merged = Array.from(new Set([...liveSessions, ...ALL_SESSIONS_LIST]));
+  let filtered = [...merged];
 
   if (cleanRoll.length >= 2) {
     const prefix = cleanRoll.slice(0, 2);
     const joinYearNum = parseInt(prefix, 10);
     if (!isNaN(joinYearNum) && joinYearNum >= 15 && joinYearNum <= 30) {
-      // Admitted in 20YY. A 4-year degree (or 5-year B.Arch) spans 20YY to 20(YY+6)
+      // Admitted in 20YY. Include sessions from join year onward, plus always keep live active sessions.
       const startYear = 2000 + joinYearNum;
-      filtered = ALL_SESSIONS_LIST.filter((sess) => {
+      filtered = merged.filter((sess) => {
+        if (liveSessions.includes(sess)) return true;
         const match = sess.match(/20(\d{2})/);
         if (!match) return true;
         const sessYear = parseInt('20' + match[1], 10);
@@ -609,12 +662,7 @@ export function setupBputRoutes(app: Express): void {
         });
       }
 
-      let parsedData: any = null;
-      try {
-        parsedData = JSON.parse(bputRes.text);
-      } catch {
-        parsedData = null;
-      }
+      const parsedData = safeParseJson<any>(bputRes.status, bputRes.text);
 
       if (parsedData && parsedData.rollNo) {
         setCached(studentDetailsCache, cleanRoll, parsedData);
@@ -630,7 +678,7 @@ export function setupBputRoutes(app: Express): void {
         success: false,
         data: null,
         message: 'Student details not found or invalid registration number in BPUT system',
-        debug: { url: targetUrl, durationMs }
+        debug: { url: targetUrl, status: bputRes.status, durationMs }
       });
     } catch (err: any) {
       const durationMs = Date.now() - startTime;
@@ -825,28 +873,37 @@ export function setupBputRoutes(app: Express): void {
     }
 
     try {
-      // 1. Fetch student details (cached if available)
-      let studentDetails = getCached(studentDetailsCache, cleanRoll);
-      if (!studentDetails) {
-        try {
-          const detRes = await fastBputRequest(`${BPUT_BASE_URL}/student-detsils-results?rollNo=${cleanRoll}`, 'POST', 7000, 2);
-          if (!isHtmlPage(detRes.text)) {
-            studentDetails = JSON.parse(detRes.text);
-            if (studentDetails?.studentName) {
-              setCached(studentDetailsCache, cleanRoll, studentDetails);
-            }
-          }
-        } catch {}
-      }
+      // 1. Discover live published sessions & fetch student details in parallel
+      const cachedDetails = getCached(studentDetailsCache, cleanRoll);
+      const [liveSessions, fetchedDetails] = await Promise.all([
+        fetchLiveBputSessions(),
+        cachedDetails
+          ? Promise.resolve(cachedDetails)
+          : fastBputRequest(`${BPUT_BASE_URL}/student-detsils-results?rollNo=${cleanRoll}`, 'POST', 7000, 2)
+              .then((detRes) => {
+                const parsed = safeParseJson<any>(detRes.status, detRes.text);
+                if (parsed?.studentName) {
+                  setCached(studentDetailsCache, cleanRoll, parsed);
+                  return parsed;
+                }
+                return null;
+              })
+              .catch(() => null),
+      ]);
 
-      // 2. Select only relevant sessions based on candidate's admission year
-      const targetSessions = getTargetSessionsForRoll(cleanRoll, preferredSession).slice(0, 8);
+      let studentDetails = fetchedDetails;
+
+      // 2. Select relevant sessions (always prioritizing live & preferred sessions)
+      const targetSessions = getTargetSessionsForRoll(cleanRoll, preferredSession, liveSessions).slice(0, 10);
 
       const allPublished: Array<{
         session: string;
         items: any[];
         marks?: any;
       }> = [];
+
+      let successfulChecks = 0;
+      let gatewayFailures = 0;
 
       // Query in concurrency chunks of 3 to prevent Cloudflare rate-limiting
       const CHUNK_SIZE = 3;
@@ -857,14 +914,17 @@ export function setupBputRoutes(app: Express): void {
             try {
               const listUrl = `${BPUT_BASE_URL}/student-results-list?rollNo=${cleanRoll}&dob=2001-01-01&session=${encodeURIComponent(sess)}`;
               const listRes = await fastBputRequest(listUrl, 'POST', 6500, 1);
-              if (isHtmlPage(listRes.text)) return null;
-
-              let items: any[] = [];
-              try {
-                items = JSON.parse(listRes.text);
-              } catch {
-                items = [];
+              if (isHtmlPage(listRes.text)) {
+                gatewayFailures++;
+                return null;
               }
+              if (listRes.status >= 500) {
+                gatewayFailures++;
+                return null;
+              }
+
+              successfulChecks++;
+              const items = safeParseJson<any[]>(listRes.status, listRes.text) || [];
               if (Array.isArray(items) && items.length > 0) {
                 const targetSemId = items[0].semId;
                 const marksCacheKey = `${cleanRoll}_${targetSemId}_${sess}`;
@@ -873,17 +933,18 @@ export function setupBputRoutes(app: Express): void {
                   try {
                     const marksUrl = `${BPUT_BASE_URL}/student-results-subjects-list?semid=${targetSemId}&rollNo=${cleanRoll}&session=${encodeURIComponent(sess)}`;
                     const mrkRes = await fastBputRequest(marksUrl, 'POST', 6500, 1);
-                    if (!isHtmlPage(mrkRes.text)) {
-                      marksData = JSON.parse(mrkRes.text);
-                      if (marksData && marksData.grades) {
-                        setCached(studentMarksCache, marksCacheKey, marksData);
-                      }
+                    const parsedMarks = safeParseJson<any>(mrkRes.status, mrkRes.text);
+                    if (parsedMarks && parsedMarks.grades) {
+                      marksData = parsedMarks;
+                      setCached(studentMarksCache, marksCacheKey, marksData);
                     }
                   } catch {}
                 }
                 return { session: sess, items, marks: marksData };
               }
-            } catch {}
+            } catch {
+              gatewayFailures++;
+            }
             return null;
           })
         );
@@ -892,6 +953,16 @@ export function setupBputRoutes(app: Express): void {
           if (r && r.items && r.items.length > 0) {
             allPublished.push(r);
           }
+        });
+      }
+
+      // If every single upstream call failed due to Cloudflare/timeout, surface a clear 503 error
+      if (allPublished.length === 0 && successfulChecks === 0 && gatewayFailures > 0) {
+        return res.status(503).json({
+          success: false,
+          error: 'BPUT official result server (results.bput.ac.in) is temporarily busy or blocking requests. Please wait a few seconds and retry.',
+          liveActiveSessions: liveSessions,
+          checkedSessions: targetSessions,
         });
       }
 
@@ -916,6 +987,8 @@ export function setupBputRoutes(app: Express): void {
         rollNo: cleanRoll,
         studentDetails,
         totalSessionsFound: allPublished.length,
+        liveActiveSessions: liveSessions,
+        checkedSessions: targetSessions,
         allPublished
       });
     } catch (err: any) {
